@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Florin-Ciprian Argatu">
+<meta name="copyright" content="© 2026 Florin-Ciprian Argatu · UPB · FIE · DMAECS · CC BY-NC-ND 4.0">
+<title>MDoEE · L09 · Experion Operation and Diagnosis – Virtual Laboratory</title>
+<style>
+:root{--bg:#d9dcdf;--panel:#eceef0;--hmi:#c8ccd0;--ink:#1f2328;--muted:#5a6270;--line:#b8bec6;--navy:#1e2d45;--blue:#2f6fa8;
+ --urg:#c62828;--high:#e08a00;--low:#2f6fa8;--jrn:#7f8c8d;--ok:#2e7d32;--mono:Consolas,"SFMono-Regular",Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+header h1{font:600 18px/1.2 Georgia,serif;margin:0}
+header small{color:#c9d3e0}
+a.back{color:#c9d3e0;text-decoration:none;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar label{font-size:12px;color:#c9d3e0}
+.bar input[type=number]{width:56px;padding:3px;font:600 14px var(--mono)}
+.bar select{padding:3px}
+#vcode{font:600 12px var(--mono);color:#ffd27a}
+nav{display:flex;flex-wrap:wrap;gap:2px;background:#2a3b56;padding:0 10px;align-items:center}
+nav button{background:transparent;color:#c9d3e0;border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 12px;font:600 13px "Segoe UI",system-ui}
+nav button.on{color:#fff;border-bottom-color:#7fb0e0}
+nav button:hover{background:#34496a}
+#bellbar{background:#22324b;padding:3px 10px;display:flex;justify-content:flex-end;position:sticky;top:0;z-index:6}
+#bell{font:700 12px var(--mono);color:#c9d3e0;padding:3px 10px;border-radius:3px}
+#bell.unack{background:var(--urg);color:#fff;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{background:#7a1c1c}}
+@keyframes fl{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#bell.unack{animation:none}}
+main{padding:10px}
+.tab{display:none;grid-template-columns:repeat(12,1fr);gap:10px}
+.tab.on{display:grid}
+section{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-width:0}
+section h2{font:600 13px/1.2 "Segoe UI",system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+section h3{font:600 15px/1.3 Georgia,serif;margin:4px 0 6px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}.c12{grid-column:span 12}
+@media(max-width:1000px){.c3,.c4,.c5,.c6,.c7,.c8,.c9{grid-column:span 12}}
+button{font:600 13px "Segoe UI",system-ui;padding:6px 10px;border:1px solid #8c939c;border-radius:3px;background:#f7f8f9;cursor:pointer}
+button:hover{background:#fff}
+button.sel{background:#dbe8f6;border-color:var(--blue)}
+p{margin:4px 0 8px}ul{margin:4px 0 8px;padding-left:20px}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.src{font-size:11px;color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:3px;padding:8px 10px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:4px 5px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.m,.m{font-family:var(--mono)}
+svg text{font:12px "Segoe UI",system-ui}
+/* HMI */
+.hmi{background:var(--hmi);border:1px solid #8c939c;border-radius:3px;padding:8px}
+.fp{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}
+.fp .k{font:600 12px "Segoe UI";color:#3a3f45}
+.fp .v{background:#fff;border:1px solid #8c939c;padding:2px 6px;text-align:right;font:600 16px var(--mono)}
+.fp .v.alm{background:#f7d9d5;border-color:var(--urg);color:var(--urg)}
+.fp .v.bad{background:#e9d7f3;border-color:#6c4f9e;color:#6c4f9e}
+.ana{display:grid;grid-template-columns:150px 1fr 90px;gap:6px;align-items:center;margin:5px 0}
+.ana .nm{font:600 12px "Segoe UI";color:#3a3f45}
+.ana .val{font:600 15px var(--mono);text-align:right}
+.ana .val.alm{color:var(--urg)}
+.ana .val.bad{color:#6c4f9e}
+.abar{position:relative;height:16px;background:#e8eaec;border:1px solid #8c939c}
+.abar .lim{position:absolute;top:-3px;width:2px;height:20px;background:var(--urg)}
+.abar .lim.w{background:var(--high)}
+.abar .dot{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#3a3f45}
+.abar .dot.alm{background:var(--urg)}
+.tag{display:inline-block;padding:1px 6px;border-radius:2px;font:700 11px var(--mono);color:#fff}
+.p3{background:var(--urg)}.p2{background:var(--high)}.p1{background:var(--low)}.p0{background:var(--jrn)}
+/* alarm summary */
+#asum tr.unack td{font-weight:700}
+#asum tr.unack td.sh{animation:fl 1s steps(2) infinite}
+@media (prefers-reduced-motion:reduce){#asum tr.unack td.sh{animation:none}}
+#asum td.sh{font-size:15px;text-align:center}
+.st3{color:var(--urg)}.st2{color:var(--high)}.st1{color:var(--low)}.st0{color:var(--jrn)}
+.chip{font:600 11px var(--mono);padding:1px 5px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.chip.ch{border-color:var(--urg);color:var(--urg)}
+#evt{max-height:330px;overflow:auto}
+#evt td{font-size:12px}
+canvas{width:100%;display:block;background:#fff;border:1px solid var(--line)}
+.pens label{margin-right:10px;font-size:13px;white-space:nowrap}
+.task{background:#fff;border:1px solid var(--line);border-radius:3px;padding:8px 10px;margin-bottom:8px}
+.task h3{font:600 14px "Segoe UI",system-ui;margin:0 0 4px}
+.task input,.task select{font:600 13px var(--mono);padding:3px 5px;margin:2px 4px 2px 0;max-width:100%}
+.res{font-weight:700;margin-left:6px}.res.ok{color:var(--ok)}.res.no{color:var(--urg)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.kv b{font-family:var(--mono)}
+.node rect{transition:fill .15s}
+.mode{font:700 12px var(--mono);padding:2px 6px;border:1px solid #8c939c;background:#fff}
+/* phone */
+.tsc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.syn{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.swipe{display:none;font-size:11px;color:var(--muted)}
+@media(max-width:700px){
+ header{padding:8px 10px;gap:8px}
+ header h1{font-size:15px}
+ header small{display:none}
+ .bar{gap:5px}
+ nav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+ nav button{padding:9px 9px}
+
+ main{padding:6px}
+ section{padding:8px}
+ .syn svg{min-width:640px}
+ .swipe{display:block}
+ .ana{grid-template-columns:112px 1fr 62px;gap:4px}
+ .ana .nm{font-size:11px}
+ #asum{min-width:640px}
+ .tsc table{min-width:560px}
+ button{padding:8px 10px}
+}
+#licenta-cc-by-nc-nd{text-align:center;font-size:12px;color:var(--muted);padding:10px 10px 16px}
+@media print{header .bar,nav,#bellbar,.noprint{display:none!important}.tab{display:none!important}#t6{display:grid!important}body{background:#fff}section{border:0}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>MDoEE · L09 · Experion Operation and Diagnosis</h1><small>Virtual laboratory · operate a pump unit, handle alarms, read trends and system status, diagnose your fault · Conf. dr. ing. Florin-Ciprian Argatu</small></div>
+ <div class="bar">
+  <label for="N">Variant N</label><input id="N" type="number" min="1" max="42" value="7">
+  <button id="applyN">Apply N</button><button id="ex7">Example N = 7</button>
+  <span id="vcode">MDoEE-L09-N07-v1.0</span>
+  <button id="play">Pause</button><button id="reset">Reset</button>
+  <label for="spd">Speed</label><select id="spd"><option value="1">1×</option><option value="2">2×</option><option value="5" selected>5×</option><option value="10">10×</option></select>
+  <a class="back" href="../index.html">← MDoEE virtual laboratory</a>
+ </div>
+</header>
+<nav id="nav">
+ <button data-t="t1" class="on">1 · Operator display</button>
+ <button data-t="t2">2 · Alarm Summary</button>
+ <button data-t="t3">3 · Trends</button>
+ <button data-t="t4">4 · System Status</button>
+ <button data-t="t5">5 · Fault &amp; diagnosis</button>
+ <button data-t="t6">6 · Individual sheet</button>
+ <button data-t="t7">Summary &amp; sources</button>
+</nav>
+<div id="bellbar"><span id="bell" role="status">no unacknowledged alarms</span></div>
+<main>
+
+<!-- ================= TAB 1 ================= -->
+<div class="tab on" id="t1">
+<section class="c8"><h2>Pumping unit PU-1 · Level 2 display (high-performance style)</h2>
+ <p class="swipe">← swipe the drawing sideways →</p>
+ <div class="hmi syn">
+ <svg viewBox="0 0 760 300" width="100%" role="img" aria-label="Pump unit display">
+  <rect x="0" y="0" width="760" height="300" fill="#c8ccd0"/>
+  <!-- supply -->
+  <line x1="30" y1="40" x2="250" y2="40" stroke="#3a3f45" stroke-width="5"/>
+  <text x="30" y="28" font-weight="700" fill="#3a3f45">400 V bus</text>
+  <text id="sUL" x="150" y="28" font-weight="700" fill="#3a3f45" font-family="Consolas,monospace">400 V</text>
+  <line x1="140" y1="40" x2="140" y2="70" stroke="#3a3f45" stroke-width="3"/>
+  <rect x="120" y="70" width="40" height="28" fill="#d9dcdf" stroke="#3a3f45"/><text x="140" y="89" text-anchor="middle" font-size="11">MCC</text>
+  <line x1="140" y1="98" x2="140" y2="128" stroke="#3a3f45" stroke-width="3"/>
+  <rect id="olr" x="120" y="128" width="40" height="24" fill="#d9dcdf" stroke="#3a3f45"/><text x="140" y="145" text-anchor="middle" font-size="11">OLR</text>
+  <line x1="140" y1="152" x2="140" y2="180" stroke="#3a3f45" stroke-width="3"/>
+  <circle id="motor" cx="140" cy="210" r="30" fill="#d9dcdf" stroke="#3a3f45" stroke-width="3"/>
+  <text x="140" y="217" text-anchor="middle" font-size="20" font-weight="700" fill="#3a3f45">M</text>
+  <text id="sSTS" x="140" y="262" text-anchor="middle" font-weight="700" fill="#3a3f45">RUN</text>
+  <text id="sTag" x="140" y="282" text-anchor="middle" fill="#3a3f45" font-family="Consolas,monospace">PMP107</text>
+  <line x1="170" y1="210" x2="240" y2="210" stroke="#3a3f45" stroke-width="6"/>
+  <!-- pump and piping -->
+  <circle cx="270" cy="210" r="28" fill="#d9dcdf" stroke="#3a3f45" stroke-width="3"/>
+  <path d="M258 196 L292 210 L258 224 Z" fill="#8c939c"/>
+  <polyline points="40,294 300,294 284,236" fill="none" stroke="#5a6270" stroke-width="8"/>
+  <text x="40" y="284" font-size="11" fill="#3a3f45">suction</text>
+  <line x1="270" y1="182" x2="270" y2="120" stroke="#5a6270" stroke-width="8"/>
+  <line x1="270" y1="120" x2="700" y2="120" stroke="#5a6270" stroke-width="8"/>
+  <circle id="flowDot" cx="300" cy="120" r="5" fill="#2f6fa8"/>
+  <!-- valve -->
+  <path d="M470 108 L500 120 L470 132 Z M530 108 L500 120 L530 132 Z" fill="#d9dcdf" stroke="#3a3f45" stroke-width="2"/>
+  <line x1="500" y1="120" x2="500" y2="92" stroke="#3a3f45" stroke-width="2"/><rect x="488" y="80" width="24" height="12" fill="#d9dcdf" stroke="#3a3f45"/>
+  <text id="sOP" x="500" y="74" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" fill="#3a3f45">37 %</text>
+  <circle cx="390" cy="120" r="14" fill="#fff" stroke="#3a3f45" stroke-width="2"/><text x="390" y="124" text-anchor="middle" font-size="10" font-weight="700">FT</text>
+  <text id="sFT" x="390" y="160" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" fill="#3a3f45">40.0 m³/h</text>
+  <text x="700" y="110" text-anchor="end" fill="#3a3f45">to network →</text>
+  <!-- alarm markers -->
+  <g id="mkMotor" visibility="hidden"><polygon points="190,160 205,186 175,186" fill="#c62828"/><text x="190" y="183" text-anchor="middle" fill="#fff" font-weight="700" font-size="11">!</text></g>
+  <g id="mkFlow" visibility="hidden"><polygon points="420,96 435,122 405,122" fill="#e08a00"/><text x="420" y="119" text-anchor="middle" fill="#fff" font-weight="700" font-size="11">!</text></g>
+  <g id="mkBus" visibility="hidden"><polygon points="262,20 277,46 247,46" fill="#e08a00"/><text x="262" y="43" text-anchor="middle" fill="#fff" font-weight="700" font-size="11">!</text></g>
+  <text x="560" y="200" fill="#3a3f45" font-size="11">Grey = normal. Colour appears only</text>
+  <text x="560" y="216" fill="#3a3f45" font-size="11">for abnormal values and alarms.</text>
+ </svg>
+ </div>
+ <h3>Analog indicators (value, alarm limits)</h3>
+ <div id="anas"></div>
+ <p class="note">Red marks = High/HiHi or Low limits. A purple value means the measurement is not trustworthy (Transmitter High / bad PV).</p>
+</section>
+<section class="c4"><h2>Faceplate · <span id="fpTag">FIC-107</span></h2>
+ <div class="hmi">
+  <div class="fp">
+   <span class="k">PV (m³/h)</span><span class="v" id="fPV">0</span>
+   <span class="k">SP (m³/h)</span><span class="v" id="fSP">40.0</span>
+   <span class="k">OP (%)</span><span class="v" id="fOP">0</span>
+   <span class="k">MODE</span><span class="v" id="fMD">AUTO</span>
+  </div>
+  <p style="margin:8px 0 4px">
+   <button id="bMode">Switch to MAN</button>
+   <button id="spDn">SP −</button><button id="spUp">SP +</button>
+  </p>
+  <p style="margin:4px 0"><button id="opDn">OP −</button><button id="opUp">OP +</button> <span class="note">(OP only in MAN)</span></p>
+ </div>
+ <div class="card" style="margin-top:8px"><b>Point PMP<span class="ptN">107</span>_STS</b>: <span id="stsTxt" class="m">RUN</span><br>
+  <b>Rated current Inom</b>: <span id="inomTxt" class="m">8 A</span><br>
+  <span class="note">Every operator action is written in the Event Summary (tab 2).</span></div>
+ <div class="card"><b>How to work</b><ol style="margin:4px 0;padding-left:18px">
+  <li>Watch the normal plant for 1 minute (tab 3, trends).</li>
+  <li>Tab 5 → <b>Start my fault (N)</b>.</li>
+  <li>Use tabs 1–4 to find what moved first and what it means.</li>
+  <li>Answer T6 in tab 6. Do not guess from the alarm text alone.</li></ol></div>
+</section>
+</div>
+
+<!-- ================= TAB 2 ================= -->
+<div class="tab" id="t2">
+<section class="c12"><h2>Alarm Summary · operator area PU-1</h2>
+ <p class="noprint"><button id="ackSel">Acknowledge selected</button> <button id="ackPage">Acknowledge page</button> <button id="silence">Silence horn</button>
+  <button id="shelveSel">Shelve selected…</button> <span class="note">Order: active unacknowledged ▲, then returned-to-normal unacknowledged ○, then active acknowledged ●; higher priority first.</span></p>
+ <div class="tsc"><table id="asum"><thead><tr><th></th><th>Sel</th><th>Time</th><th>Priority</th><th>Point</th><th>Condition</th><th>Description</th><th>Value</th><th>State</th><th>In last 60 s</th></tr></thead><tbody></tbody></table></div>
+ <p class="note" id="asumNote"></p>
+</section>
+<section class="c6"><h2>Shelved alarms</h2><div class="tsc"><table id="shtab"><thead><tr><th>Point</th><th>Condition</th><th>Reason</th><th>Until</th><th></th></tr></thead><tbody></tbody></table></div>
+ <p class="note">A shelved alarm keeps working inside the system; only the annunciation is removed. Shelving needs a reason. It ends automatically after 600 s of simulated time.</p></section>
+<section class="c6"><h2>Event Summary (journal)</h2><div id="evt"><table><thead><tr><th>Time</th><th>Source</th><th>Event</th></tr></thead><tbody id="evtb"></tbody></table></div></section>
+</div>
+
+<!-- ================= TAB 3 ================= -->
+<div class="tab" id="t3">
+<section class="c9"><h2>Trend · last 300 s of simulated time</h2>
+ <div class="pens noprint" id="pens"></div>
+ <canvas id="trend" height="330" style="touch-action:pan-y"></canvas>
+ <p class="note">Each pen is scaled 0–100 % of its own range (shown in the legend). Dashed lines = alarm limits of the first selected pen.</p>
+</section>
+<section class="c3"><h2>History class</h2>
+ <div id="hmodes"></div>
+ <div class="card" id="hinfo"></div>
+ <div class="card"><b>Values at cursor</b><div id="cur" class="kv"></div><span class="note">Move the mouse over the trend, or touch it on a phone.</span></div>
+</section>
+</div>
+
+<!-- ================= TAB 4 ================= -->
+<div class="tab" id="t4">
+<section class="c7"><h2>System Status · network tree (teaching model)</h2>
+ <svg id="sysSvg" viewBox="0 0 560 330" width="100%" role="img" aria-label="System status tree"></svg>
+</section>
+<section class="c5"><h2>System alarms and notes</h2>
+ <div id="sysList"></div>
+ <div class="card"><b>Reading this display</b><ul>
+  <li>Green = node or link healthy; red = failed.</li>
+  <li>A system alarm is not a process alarm: the plant may be fine.</li>
+  <li>FTE keeps communication while at least one of its four paths works (L08).</li>
+  <li>Not every data problem appears here: a frozen value can look healthy. Check the trend.</li></ul></div>
+</section>
+</div>
+
+<!-- ================= TAB 5 ================= -->
+<div class="tab" id="t5">
+<section class="c5"><h2>Run a fault scenario</h2>
+ <div class="card"><b>Graded run</b><p>Starts the fault assigned to your N. Its name is not shown: you have to diagnose it.</p>
+  <button id="myFault">Start my fault (N)</button> <span id="myInfo" class="note"></span></div>
+ <div class="card"><b>Practice (not graded)</b><p>Choose any scenario to learn the signatures. Use it after you have answered T6.</p>
+  <select id="exSel"></select> <button id="exGo">Start practice scenario</button></div>
+ <div class="card"><b>Now running</b>: <span id="runTxt" class="m">normal operation</span><br><span class="note">The fault starts 20 s (simulated) after you press the button. Use speed 5× or 10× to see the evolution, then Pause.</span></div>
+</section>
+<section class="c7"><h2>What moved first? (events after the button was pressed)</h2>
+ <div class="tsc"><table id="first"><thead><tr><th>#</th><th>Time</th><th>Source</th><th>Event</th></tr></thead><tbody></tbody></table></div>
+ <p class="note">Alarms of process points carry the controller time stamp; the bus voltage (Modbus meter) is time-stamped by the server, up to 5 s later (C09, slide 6).</p>
+</section>
+<section class="c12"><h2>Fault signatures (C09, slide 44)</h2>
+ <div class="tsc"><table><thead><tr><th>Fault</th><th>Bus U</th><th>Current</th><th>Winding temp.</th><th>Vibration</th><th>Flow</th><th>Status</th><th>System Status</th></tr></thead><tbody>
+  <tr><td>Undervoltage</td><td>LOW</td><td>up</td><td>slowly up</td><td>normal</td><td>normal</td><td>RUN</td><td>OK</td></tr>
+  <tr><td>Overload trip</td><td>normal</td><td>0</td><td>falls</td><td>0</td><td>0</td><td>TRIP</td><td>OK</td></tr>
+  <tr><td>Bearing wear</td><td>normal</td><td>slightly up</td><td>up</td><td>UP</td><td>normal</td><td>RUN</td><td>OK</td></tr>
+  <tr><td>Dry running</td><td>normal</td><td>LOW</td><td>normal</td><td>slightly up</td><td>LOW</td><td>RUN</td><td>OK</td></tr>
+  <tr><td>Broken Pt100</td><td>normal</td><td>normal</td><td>range end (bad)</td><td>normal</td><td>normal</td><td>RUN</td><td>OK</td></tr>
+  <tr><td>Frozen value</td><td>normal</td><td>flat line</td><td>normal</td><td>normal</td><td>moves</td><td>RUN</td><td>OK</td></tr>
+  <tr><td>Chattering alarm</td><td>normal</td><td>slightly down</td><td>normal</td><td>normal</td><td>noisy near limit</td><td>RUN</td><td>OK</td></tr>
+  <tr><td>FTE link failure</td><td>normal</td><td>normal</td><td>normal</td><td>normal</td><td>normal</td><td>RUN</td><td>link FAIL</td></tr>
+ </tbody></table></div>
+ <p class="note">Qualitative signatures of this simulation model. A real machine must be confirmed in the field.</p>
+</section>
+</div>
+
+<!-- ================= TAB 6 ================= -->
+<div class="tab" id="t6">
+<section class="c12"><h2>Individual sheet · MDoEE L09</h2>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+  <label>Name <input id="stName" type="text" size="28"></label><label>Group <input id="stGr" type="text" size="8"></label>
+  <span>Variant <b class="m" id="sheetN">N = 7</b></span>
+  <span class="noprint"><button id="chkAll">Check all</button> <button id="csv">Export CSV</button> <button id="jsonX">Export JSON</button>
+   <label class="note">Import JSON <input id="jsonI" type="file" accept=".json"></label> <button id="prt">Print / PDF</button></span>
+ </div>
+ <p class="note" id="saveMsg" role="status"></p>
+</section>
+<section class="c6">
+ <div class="task"><h3>T1 · Alarm limits of your motor current</h3><p id="q1"></p>
+  PV High <input id="a1" size="6"> A · PV HiHi <input id="a1b" size="6"> A <span class="res" id="r1"></span></div>
+ <div class="task"><h3>T2 · Alarm-system performance (one operator, one hour)</h3><p id="q2"></p>
+  Total <input id="a2" size="4"> · average per 10 min <input id="a2b" size="6"> · flood windows <input id="a2c" size="3"><br>
+  Class <select id="a2d"><option value="">–</option><option value="1">≤ 1: very likely acceptable</option><option value="2">1–2: manageable</option><option value="3">&gt; 2: above the manageable level</option></select> <span class="res" id="r2"></span></div>
+ <div class="task"><h3>T3 · Fast-history rate</h3><p id="q3"></p>
+  Rate <select id="a3"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>10</option><option>15</option><option>30</option></select> s <span class="res" id="r3"></span></div>
+ <div class="task"><h3>T4 · Alarm state</h3><p id="q4"></p>
+  Final state <select id="a4"><option value="">–</option><option value="NORMAL">Normal</option><option value="UNACK">Unacknowledged (active)</option><option value="ACK">Acknowledged (active)</option><option value="RTNU">Returned to normal, unacknowledged</option></select> <span class="res" id="r4"></span></div>
+</section>
+<section class="c6">
+ <div class="task"><h3>T5 · Low supply voltage</h3><p id="q5"></p>
+  New current <input id="a5" size="6"> A · PV High alarm? <select id="a5b"><option value="">–</option><option value="yes">yes</option><option value="no">no</option></select> <span class="res" id="r5"></span></div>
+ <div class="task"><h3>T6 · Diagnose your fault (tab 5, “Start my fault”)</h3>
+  <p>Category <select id="a6a"></select></p>
+  <p>Cause <select id="a6b"></select></p>
+  <p>First action <select id="a6c"></select></p>
+  <span class="res" id="r6"></span>
+  <p class="note">Evidence: screenshots C1 (Alarm Summary) and C2 (trend) of your own fault.</p></div>
+ <div class="task"><h3>T7 · Explain (written, graded by the teacher)</h3>
+  <p>In 4–6 sentences: which point moved first in your fault, why you trust (or do not trust) the values you used, and why your first action is safe.</p>
+  <textarea id="a7" rows="6" style="width:100%;font:13px 'Segoe UI'"></textarea></div>
+</section>
+</div>
+
+<!-- ================= TAB 7 ================= -->
+<div class="tab" id="t7">
+<section class="c6"><h2>Summary (breviar)</h2>
+ <ul>
+  <li>A <b>point</b> is a record: PV, SP, OP, MODE, alarm limits and priorities. Process points are alarmed and time-stamped in the controller; SCADA points (e.g. a Modbus meter) in the server.</li>
+  <li>Experion priorities: <b>Journal</b> (recorded only), <b>Low</b>, <b>High</b>, <b>Urgent</b>; sub-priority 0–15.</li>
+  <li>ISA-18.2 states: Normal → Unacknowledged → (ack) Acknowledged → (RTN) Normal; Unacknowledged → (RTN) RTN Unacknowledged → (ack) Normal.</li>
+  <li>Shelving (operator, with reason and time limit), suppression by design (logic), out of service (maintenance).</li>
+  <li>Chattering: ≥ 3 times per minute (first pass). Cure: deadband, on-delay, off-delay – through management of change.</li>
+  <li>Alarm rate per operator: ≤ 1 per 10 min very likely acceptable, 1–2 manageable; flood = more than 10 in 10 min.</li>
+  <li>History: fast 1–30 s (default 5 s), standard 1-min snapshot + 6 min/1 h/8 h/24 h averages, extended 1/8/24 h. Sample at least twice inside the event.</li>
+  <li>Diagnosis: first trust the value, then find what moved first; the pattern across points gives the cause.</li>
+ </ul>
+ <h3>Variant rules (tab 6)</h3>
+ <div class="kv">
+  <span>Rated current</span><b>Inom = 8 + (N mod 7) A; PV High = 1.10·Inom; HiHi = 1.25·Inom</b>
+  <span>Alarm log</span><b>c = [N mod 3, 1, (N mod 2)+1, 4+3·(N mod 5), 2, N mod 4]</b>
+  <span>Event duration</span><b>d = 10 + 5·(N mod 5) s → largest rate ≤ d/2</b>
+  <span>Alarm sequence</span><b>s = N mod 6 (guide, Table 6.3)</b>
+  <span>Undervoltage</span><b>k = 8 + 2·(N mod 5) %; I₂ = Inom·400/(400·(1−k/100))</b>
+  <span>Fault</span><b>f = (N + 2) mod 8</b>
+ </div>
+ <h3>Teaching model (not plant data)</h3>
+ <p class="note">Bus 400 V (PV Low 380 V, High; meter read by the server every 5 s). In the undervoltage scenario the bus first sags to 376 V, then to the value of T5. Current: PV High 1.10·Inom (Low), HiHi 1.25·Inom (High), PV Low 0.65·Inom (Low, suppressed by design when the motor is stopped). Winding temperature 0–200 °C: PV High 120 °C (High), HiHi 140 °C (Urgent), Transmitter High above 200 °C (High). Vibration: PV High 4.5 mm/s (Low), HiHi 7.1 mm/s (High). Flow: PV Low 25 m³/h (High, no deadband), deviation |PV − SP| &gt; 10 m³/h (Low, on-delay 5 s). Other analog alarms have a small deadband. Overload trip: Urgent.</p>
+</section>
+<section class="c6"><h2>Sources</h2>
+ <table class="src" style="font-size:12px"><tbody>
+  <tr><td>[S1]</td><td>Honeywell, <i>Experion PKS Server Specifications and Technical Data</i>, EP03-200-200 (alarm priorities, time stamps, history).</td></tr>
+  <tr><td>[S2]</td><td>Honeywell, <i>Experion LX Server Specification</i> LX03-200-120 (history, exception history).</td></tr>
+  <tr><td>[S3]</td><td>Honeywell, <i>Experion LX Operator's Guide</i>, 2017 (Alarm Summary, System Status display, state precedence).</td></tr>
+  <tr><td>[S4]</td><td>ANSI/ISA-18.2 and IEC 62682 (alarm definition, states, lifecycle), via M. Tennant, Control Engineering / Yokogawa.</td></tr>
+  <tr><td>[S5]</td><td>OPC Foundation, <i>OPC UA Part 9 – Alarms &amp; Conditions</i>, §4.8.</td></tr>
+  <tr><td>[S6]</td><td>Emerson, “Alarm management by numbers”, Chemical Engineering (ISA-18.2 / EEMUA 191 metrics); HSE, “Better alarm handling”.</td></tr>
+  <tr><td>[S7]</td><td>ISA Interchange, “Solve common problems in industrial automation alarm systems” (deadband, delays).</td></tr>
+  <tr><td>[S8]</td><td>B. Hollifield, “How to Maximize Operator Effectiveness with a High-Performance HMI”, ISA Interchange; ANSI/ISA-101.01.</td></tr>
+  <tr><td>[S9]</td><td>MDoEE C09 <i>Experion Monitoring</i> and L08 <i>Understand Experion</i> (FTE, EB110).</td></tr>
+ </tbody></table>
+ <p class="note">Experion®, ControlEdge™ and Honeywell are trademarks of Honeywell International Inc. This application is an independent teaching simulation. It is not Honeywell software and does not reproduce the Experion user interface. The plant, the limits and the fault models are teaching models, not measured values. The application does not send grades anywhere.</p>
+ <p class="note">AI disclosure: drafted with the help of Claude (Anthropic) and checked by the author.</p>
+</section>
+</div>
+</main>
+<div id="licenta-cc-by-nc-nd">© 2026 Florin-Ciprian Argatu · UPB · FIE · DMAECS · Licență CC BY-NC-ND 4.0 · MDoEE L09 v1.0 · 2026–2027</div>
+
+<script>
+'use strict';
+const VERSION = '1.0', CODE = 'MDoEE-L09', N_MIN = 1, N_MAX = 42, N_EXEMPLU = 7;
+const $ = id => document.getElementById(id);
+const pad = (n, w) => String(n).padStart(w, '0');
+const fmt = (v, d) => (v === null || v === undefined || isNaN(v)) ? '–' : Number(v).toFixed(d);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function status(id, msg) { $(id).textContent = msg; }
+function download(name, content, type) { const b = new Blob([content], { type }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function validN(v) { v = Math.round(+v); if (!(v >= N_MIN && v <= N_MAX)) return null; return v; }
+let curN = N_EXEMPLU;
+const tmm = s => { s = Math.max(0, Math.floor(s)); return pad(Math.floor(s / 60), 2) + ':' + pad(s % 60, 2); };
+
+/* ---------------- variant ---------------- */
+const RATES = [1, 2, 3, 4, 5, 10, 15, 30];
+const SEQS = [['active', 'acknowledged'], ['active', 'return to normal'], ['active', 'acknowledged', 'return to normal'], ['active', 'return to normal', 'acknowledged'], ['active'], ['active', 'return to normal', 'active again']];
+const SEQ_ANS = ['ACK', 'RTNU', 'NORMAL', 'NORMAL', 'UNACK', 'UNACK'];
+function variant(N) {
+  const Inom = 8 + (N % 7), k = 8 + 2 * (N % 5), U2 = 400 * (1 - k / 100), I2 = Inom * 400 / U2;
+  const c = [N % 3, 1, (N % 2) + 1, 4 + 3 * (N % 5), 2, N % 4], tot = c.reduce((a, b) => a + b, 0), avg = tot / 6;
+  const d = 10 + 5 * (N % 5); let rate = 1; RATES.forEach(r => { if (r <= d / 2) rate = r; });
+  return { N, Inom, hi: 1.10 * Inom, hh: 1.25 * Inom, lo: 0.65 * Inom, k, U2, I2, i2hi: I2 > 1.10 * Inom,
+    c, tot, avg, flood: c.filter(x => x > 10).length, cls: avg <= 1 ? '1' : (avg <= 2 ? '2' : '3'),
+    d, rate, s: N % 6, f: (N + 2) % 8, tag: 'PMP' + (100 + N), fic: 'FIC-' + (100 + N), ul: 'UL-' + (100 + N), flex: 'F' + pad(((N - 1) % 11) + 1, 4) };
+}
+function vcode() { return CODE + '-N' + pad(curN, 2) + '-v' + VERSION; }
+
+/* ---------------- faults ---------------- */
+const CATS = ['A · Process (hydraulic)', 'B · Rotating equipment (mechanical)', 'C · Electrical supply', 'D · Electrical protection', 'E · Instrument (sensor)', 'F · Control system (network, I/O, data quality)', 'G · Alarm system design (nuisance)'];
+const FAULTS = [
+  { name: 'Bearing wear', cat: 1, cause: 'Bearing wear: vibration and winding temperature rise together', act: 'Plan a controlled stop and a bearing / vibration inspection' },
+  { name: 'Low supply voltage', cat: 2, cause: 'Low supply voltage on the 400 V bus', act: 'Check the supply (transformer, network) with the electrical team; the motor is a victim, not the cause' },
+  { name: 'Broken winding Pt100', cat: 4, cause: 'Open circuit of the winding temperature sensor (Pt100)', act: 'Treat the temperature as unreliable, keep watching current and vibration, call the instrument technician' },
+  { name: 'Chattering flow alarm', cat: 6, cause: 'Noisy flow signal near the PV Low limit (chattering alarm)', act: 'Shelve with a reason and request a deadband or delay through management of change' },
+  { name: 'FTE link B failure', cat: 5, cause: 'Failure of FTE link B at the operator station', act: 'Inform the control engineer; no process action is needed' },
+  { name: 'Motor overload trip', cat: 3, cause: 'Motor overload relay trip', act: 'Do not restart blindly: find why the overload relay tripped, then reset locally' },
+  { name: 'Dry running', cat: 0, cause: 'Pump dry running / blocked suction', act: 'Stop the pump and check the suction valve and the tank level' },
+  { name: 'Frozen current value', cat: 5, cause: 'Frozen motor-current value (I/O channel or communication)', act: 'Mark the value as unreliable and ask the control engineer to check the I/O channel and communication' }];
+// option orders (fixed, not shuffled, so answers export cleanly)
+const CAUSE_ORDER = [5, 2, 7, 0, 3, 6, 1, 4], ACT_ORDER = [3, 6, 0, 4, 1, 7, 5, 2];
+
+/* ---------------- alarm definitions ---------------- */
+// prio: 3 Urgent, 2 High, 1 Low, 0 Journal
+const PRN = ['Journal', 'Low', 'High', 'Urgent'];
+let ALM = [];
+function defineAlarms() {
+  const v = variant(curN);
+  ALM = [
+    { id: 'UL_LO', pt: v.ul, cond: 'PV LO', desc: '400 V bus voltage low', prio: 2, src: 'server', test: P => P.UL < 380, clr: P => P.UL > 383, val: P => fmt(P.UL, 0) + ' V' },
+    { id: 'TRIP', pt: v.tag + '_TRIP', cond: 'ALARM', desc: 'Motor overload relay trip', prio: 3, src: 'ctrl', test: P => P.trip, val: P => P.trip ? 'TRIP' : 'OK' },
+    { id: 'I_HH', pt: v.tag + '_I', cond: 'PV HIHI', desc: 'Motor current very high', prio: 2, src: 'ctrl', test: P => P.Ishow > v.hh, clr: P => P.Ishow < v.hh - 0.1, val: P => fmt(P.Ishow, 2) + ' A' },
+    { id: 'I_HI', pt: v.tag + '_I', cond: 'PV HI', desc: 'Motor current high', prio: 1, src: 'ctrl', test: P => P.Ishow > v.hi, clr: P => P.Ishow < v.hi - 0.1, val: P => fmt(P.Ishow, 2) + ' A' },
+    { id: 'I_LO', pt: v.tag + '_I', cond: 'PV LO', desc: 'Motor current low (underload)', prio: 1, src: 'ctrl', test: P => P.run && P.Ishow < v.lo, clr: P => !P.run || P.Ishow > v.lo + 0.1, val: P => fmt(P.Ishow, 2) + ' A' },
+    { id: 'TW_TX', pt: v.tag + '_TW', cond: 'TX HI', desc: 'Winding temperature signal above range (bad PV)', prio: 2, src: 'ctrl', test: P => P.TW > 200, val: P => P.TW > 200 ? 'BAD' : fmt(P.TW, 1) + ' °C' },
+    { id: 'TW_HH', pt: v.tag + '_TW', cond: 'PV HIHI', desc: 'Winding temperature very high', prio: 3, src: 'ctrl', test: P => P.TW <= 200 && P.TW > 140, clr: P => P.TW > 200 || P.TW < 138, val: P => fmt(P.TW, 1) + ' °C' },
+    { id: 'TW_HI', pt: v.tag + '_TW', cond: 'PV HI', desc: 'Winding temperature high', prio: 2, src: 'ctrl', test: P => P.TW <= 200 && P.TW > 120, clr: P => P.TW > 200 || P.TW < 118, val: P => fmt(P.TW, 1) + ' °C' },
+    { id: 'VIB_HH', pt: v.tag + '_VIB', cond: 'PV HIHI', desc: 'Vibration very high', prio: 2, src: 'ctrl', test: P => P.VIB > 7.1, clr: P => P.VIB < 6.9, val: P => fmt(P.VIB, 2) + ' mm/s' },
+    { id: 'VIB_HI', pt: v.tag + '_VIB', cond: 'PV HI', desc: 'Vibration high', prio: 1, src: 'ctrl', test: P => P.VIB > 4.5, clr: P => P.VIB < 4.3, val: P => fmt(P.VIB, 2) + ' mm/s' },
+    { id: 'FT_LO', pt: v.fic, cond: 'PV LO', desc: 'Discharge flow low', prio: 2, src: 'ctrl', test: P => P.run && P.FT < 25, val: P => fmt(P.FT, 1) + ' m³/h', supp: P => !P.run },
+    { id: 'FT_DEV', pt: v.fic, cond: 'DEV', desc: 'Flow deviation from setpoint', prio: 1, src: 'ctrl', test: P => Math.abs(P.FT - P.SP) > 10, ond: 5, val: P => fmt(P.FT - P.SP, 1) + ' m³/h' },
+    { id: 'FTE_B', pt: 'SYS ' + v.flex, cond: 'SYSTEM', desc: 'FTE link B failure (station ' + v.flex + ')', prio: 1, src: 'server', test: P => P.fteB, val: P => P.fteB ? 'FAIL' : 'OK' }];
+  ALM.forEach(a => { a.st = 'NORMAL'; a.tin = null; a.ann = []; a.shelf = null; a.sel = false; a.pend = null; });
+}
+
+/* ---------------- simulation state ---------------- */
+const S = { run: true, t: 0, fault: -1, mode: 'normal', tStart: null, tf: null, MD: 'AUTO', SP: 40, OP: 62, integ: 0, FT: 40, TW: 80, VIB: 2.0, UL: 400, I: 8, Ifrozen: null, trip: false, horn: true, hist: [], events: [], first: [], lastSample: -1, lastMeter: -1, ULmeter: 400, cursor: null };
+function noise(a, s) { return a * (Math.sin(S.t * 3.1 + s) * 0.6 + Math.sin(S.t * 7.3 + 2 * s) * 0.4); }
+function ramp(T) { if (S.tf === null || S.t < S.tf) return 0; return Math.min(1, (S.t - S.tf) / T); }
+function active() { return S.tf !== null && S.t >= S.tf; }
+function plantStep(dt) {
+  const v = variant(curN), f = active() ? S.fault : -1;
+  // supply (true value)
+  let Utrue = 400 + noise(1.2, 1);
+  if (f === 1) Utrue = (S.t - S.tf < 25 ? 376 : v.U2) + noise(1.2, 1);   // sag in two steps: 376 V, then U2
+  // meter read by server every 5 s
+  if (S.t - S.lastMeter >= 5 || S.lastMeter < 0) { S.ULmeter = Utrue; S.lastMeter = S.t; }
+  S.UL = S.ULmeter;
+  // trip
+  if (f === 5 && !S.trip) { S.trip = true; logEvt('controller', v.tag + '_STS changed RUN → STOP'); }
+  const run = !S.trip;
+  // hydraulics
+  let hyd = 1.0; if (f === 6) hyd = 1 - 0.85 * ramp(10);
+  if (f === 3 && S.SP !== 27 && S.t - S.tf < 0.5) { S.SP = 27; logEvt('operator', v.fic + ' SP changed to 27.0 (reduced throughput)'); }
+  const qmax = run ? 66 * hyd : 0;
+  // PI controller
+  const e = S.SP - S.FT;
+  if (S.MD === 'AUTO') { S.integ += e * dt * 0.6; S.integ = Math.max(-40, Math.min(110, S.integ)); S.OP = Math.max(0, Math.min(100, 40 + 1.2 * e + S.integ)); }
+  const target = qmax * Math.sqrt(S.OP / 100) * (1 + 0.015 * Math.sin(S.t / 23));
+  S.FT += (target - S.FT) * Math.min(1, dt * 0.9);
+  let FTshow = S.FT + (f === 3 ? noise(2.4, 5) : noise(0.25, 5));
+  S.FTshow = Math.max(0, FTshow);
+  // current
+  let Iload = run ? v.Inom * (0.5 + 0.5 * Math.min(S.FT, 60) / 40) * (1 + 0.02 * Math.sin(S.t / 23)) : 0;
+  if (f === 0) Iload *= 1 + 0.06 * ramp(120);
+  const I = run ? Iload * 400 / Utrue + noise(0.06, 3) : 0;
+  S.I = I;
+  if (f === 7) { if (S.Ifrozen === null) S.Ifrozen = +S.Ishow.toFixed(2); S.Ishow = S.Ifrozen; } else { S.Ifrozen = null; S.Ishow = I; }
+  // winding temperature
+  let Tss = run ? 40 + 40 * Math.pow(I / v.Inom, 2) : 25;
+  if (f === 0) Tss += 50 * ramp(120);
+  S.TW += (Tss - S.TW) * Math.min(1, dt / 60);
+  S.TWshow = (f === 2) ? 250 : S.TW + noise(0.2, 7);
+  // vibration
+  let vib = run ? 2.0 + noise(0.15, 9) : 0.05;
+  if (f === 0) vib += 6.2 * ramp(120);
+  if (f === 6) vib += 1.2 * ramp(10);
+  S.VIB = Math.max(0, vib);
+  S.fteB = (f === 4);
+  S.run = run;
+}
+function P() { return { UL: S.UL, trip: S.trip, run: S.run, Ishow: S.Ishow, TW: S.TWshow, VIB: S.VIB, FT: S.FTshow, SP: S.SP, fteB: S.fteB }; }
+
+/* ---------------- alarm engine (ISA-18.2 states) ---------------- */
+function logEvt(src, txt) { const e = { t: S.t, src, txt }; S.events.unshift(e); if (S.events.length > 400) S.events.pop(); if (S.tStart !== null && S.t >= S.tStart) S.first.push(e); }
+function alarmStep() {
+  const p = P();
+  ALM.forEach(a => {
+    const was = (a.st === 'UNACK' || a.st === 'ACK');
+    let on = a.test(p);
+    if (!on && was && a.clr && !a.clr(p)) on = true;        // deadband: clears only past the return limit
+    if (on && !was && a.ond) { if (a.pend === null) a.pend = S.t; if (S.t - a.pend < a.ond) on = false; } else if (!on) a.pend = null; // on-delay
+    if (a.supp && a.supp(p)) on = false; // suppressed by design
+    // server-side points: the transition is already delayed by the meter scan
+    if (on && !was) {
+      a.st = 'UNACK'; a.tin = S.t; a.ann.push(S.t); S.horn = true;
+      logEvt(a.src === 'server' ? 'server' : 'controller', a.pt + ' ' + a.cond + ' alarm IN (' + PRN[a.prio] + ') · ' + a.val(p));
+    } else if (!on && was) {
+      a.st = (a.st === 'ACK') ? 'NORMAL' : 'RTNU';
+      logEvt(a.src === 'server' ? 'server' : 'controller', a.pt + ' ' + a.cond + ' returned to normal');
+    }
+    a.ann = a.ann.filter(x => S.t - x <= 60);
+    if (a.shelf && S.t > a.shelf.until) { logEvt('server', a.pt + ' ' + a.cond + ' unshelved (time limit)'); a.shelf = null; }
+  });
+}
+function ack(a) { if (a.st === 'UNACK') { a.st = 'ACK'; logEvt('operator', a.pt + ' ' + a.cond + ' acknowledged'); } else if (a.st === 'RTNU') { a.st = 'NORMAL'; logEvt('operator', a.pt + ' ' + a.cond + ' acknowledged (was RTN)'); } }
+const ORDER = { UNACK: 0, RTNU: 1, ACK: 2 };
+function listed() { return ALM.filter(a => a.st !== 'NORMAL' && !a.shelf).sort((x, y) => (ORDER[x.st] - ORDER[y.st]) || (y.prio - x.prio) || (y.tin - x.tin)); }
+
+/* ---------------- displays ---------------- */
+function anaRows() {
+  const v = variant(curN);
+  return [
+    { k: 'UL', nm: v.ul + ' bus (V)', val: () => S.UL, d: 0, min: 300, max: 440, lims: [[360, 'r']], bad: () => false },
+    { k: 'I', nm: v.tag + '_I (A)', val: () => S.Ishow, d: 2, min: 0, max: 1.5 * v.Inom, lims: [[v.lo, 'w'], [v.hi, 'w'], [v.hh, 'r']], bad: () => false },
+    { k: 'TW', nm: v.tag + '_TW (°C)', val: () => S.TWshow, d: 1, min: 0, max: 200, lims: [[120, 'w'], [140, 'r']], bad: () => S.TWshow > 200 },
+    { k: 'VIB', nm: v.tag + '_VIB (mm/s)', val: () => S.VIB, d: 2, min: 0, max: 10, lims: [[4.5, 'w'], [7.1, 'r']], bad: () => false },
+    { k: 'FT', nm: v.fic + ' flow (m³/h)', val: () => S.FTshow, d: 1, min: 0, max: 60, lims: [[25, 'r']], bad: () => false }];
+}
+function buildAnas() {
+  $('anas').innerHTML = anaRows().map(r => '<div class="ana"><span class="nm">' + esc(r.nm) + '</span><div class="abar" id="bar_' + r.k + '">' +
+    r.lims.map(l => '<span class="lim' + (l[1] === 'w' ? ' w' : '') + '" style="left:' + (100 * (l[0] - r.min) / (r.max - r.min)).toFixed(1) + '%"></span>').join('') +
+    '<span class="dot" id="dot_' + r.k + '"></span></div><span class="val" id="val_' + r.k + '"></span></div>').join('');
+}
+function inAlarm(pt) { return ALM.some(a => a.pt === pt && (a.st === 'UNACK' || a.st === 'ACK')); }
+function drawT1() {
+  const v = variant(curN);
+  anaRows().forEach(r => { const x = r.val(), bad = r.bad(); const pct = Math.max(0, Math.min(100, 100 * (x - r.min) / (r.max - r.min)));
+    const alm = inAlarm(r.k === 'UL' ? v.ul : r.k === 'FT' ? v.fic : v.tag + '_' + r.k);
+    $('dot_' + r.k).style.left = pct + '%'; $('dot_' + r.k).className = 'dot' + (alm ? ' alm' : '');
+    const el = $('val_' + r.k); el.textContent = bad ? 'BAD' : fmt(x, r.d); el.className = 'val' + (bad ? ' bad' : (alm ? ' alm' : '')); });
+  $('sUL').textContent = fmt(S.UL, 0) + ' V'; $('sFT').textContent = fmt(S.FTshow, 1) + ' m³/h'; $('sOP').textContent = fmt(S.OP, 0) + ' %';
+  $('sSTS').textContent = S.trip ? 'TRIP' : 'RUN'; $('sSTS').setAttribute('fill', S.trip ? '#c62828' : '#3a3f45');
+  $('motor').setAttribute('stroke', S.trip ? '#c62828' : '#3a3f45'); $('olr').setAttribute('fill', S.trip ? '#f7d9d5' : '#d9dcdf');
+  $('mkMotor').setAttribute('visibility', (inAlarm(v.tag + '_TRIP') || inAlarm(v.tag + '_TW') || inAlarm(v.tag + '_VIB') || inAlarm(v.tag + '_I')) ? 'visible' : 'hidden');
+  $('mkFlow').setAttribute('visibility', inAlarm(v.fic) ? 'visible' : 'hidden');
+  $('mkBus').setAttribute('visibility', inAlarm(v.ul) ? 'visible' : 'hidden');
+  const fx = 300 + ((S.t * Math.max(0.2, S.FT) * 4) % 380); $('flowDot').setAttribute('cx', S.FT > 0.5 ? fx : 300);
+  $('fPV').textContent = fmt(S.FTshow, 1); $('fSP').textContent = fmt(S.SP, 1); $('fOP').textContent = fmt(S.OP, 0); $('fMD').textContent = S.MD;
+  $('fPV').className = 'v' + (inAlarm(v.fic) ? ' alm' : ''); $('fOP').className = 'v' + ((S.OP >= 99.5 || S.OP <= 0.5) ? ' alm' : '');
+  $('bMode').textContent = S.MD === 'AUTO' ? 'Switch to MAN' : 'Switch to AUTO';
+  $('stsTxt').textContent = S.trip ? 'TRIP (STOP)' : 'RUN';
+}
+function drawT2() {
+  const L = listed(), b = $('asum').querySelector('tbody'), p = P();
+  b.innerHTML = L.length ? L.map(a => { const i = ALM.indexOf(a), sh = a.st === 'UNACK' ? '▲' : (a.st === 'RTNU' ? '○' : '●');
+    const stTxt = a.st === 'UNACK' ? 'active, unack.' : (a.st === 'RTNU' ? 'RTN, unack.' : 'active, ack.');
+    const nAnn = a.ann.length;
+    return '<tr class="' + (a.st !== 'ACK' ? 'unack' : '') + '"><td class="sh st' + a.prio + '">' + sh + '</td><td><input type="checkbox" data-i="' + i + '"' + (a.sel ? ' checked' : '') + '></td><td class="m">' + tmm(a.tin) +
+      '</td><td><span class="tag p' + a.prio + '">' + PRN[a.prio] + '</span></td><td class="m">' + esc(a.pt) + '</td><td class="m">' + a.cond + '</td><td>' + esc(a.desc) + '</td><td class="m">' + esc(a.val(p)) +
+      '</td><td>' + stTxt + '</td><td><span class="chip' + (nAnn >= 3 ? ' ch' : '') + '">' + nAnn + (nAnn >= 3 ? ' · chattering' : '') + '</span></td></tr>'; }).join('')
+    : '<tr><td colspan="10" class="note">No alarms in the list.</td></tr>';
+  b.querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = () => { ALM[+c.dataset.i].sel = c.checked; });
+  const un = ALM.filter(a => a.st === 'UNACK' || a.st === 'RTNU').length;
+  $('asumNote').textContent = L.length + ' alarm(s) listed, ' + un + ' unacknowledged. Annunciations in the last 60 s are counted per alarm (≥ 3 = chattering, first-pass criterion).';
+  $('shtab').querySelector('tbody').innerHTML = ALM.filter(a => a.shelf).map(a => '<tr><td class="m">' + esc(a.pt) + '</td><td class="m">' + a.cond + '</td><td>' + esc(a.shelf.reason) + '</td><td class="m">' + tmm(a.shelf.until) +
+    '</td><td><button data-u="' + ALM.indexOf(a) + '">Unshelve</button></td></tr>').join('') || '<tr><td colspan="5" class="note">none</td></tr>';
+  $('shtab').querySelectorAll('button[data-u]').forEach(bt => bt.onclick = () => { const a = ALM[+bt.dataset.u]; a.shelf = null; logEvt('operator', a.pt + ' ' + a.cond + ' unshelved'); drawT2(); });
+  $('evtb').innerHTML = S.events.slice(0, 120).map(e => '<tr><td class="m">' + tmm(e.t) + '</td><td>' + e.src + '</td><td>' + esc(e.txt) + '</td></tr>').join('');
+  const bell = $('bell'); if (un && S.horn) { bell.className = 'unack'; bell.textContent = '🔔 ' + un + ' unacknowledged'; } else { bell.className = ''; bell.textContent = un ? un + ' unacknowledged (horn silenced)' : 'no unacknowledged alarms'; }
+}
+$('ackSel').onclick = () => { ALM.filter(a => a.sel).forEach(a => { ack(a); a.sel = false; }); drawT2(); };
+$('ackPage').onclick = () => { listed().forEach(ack); drawT2(); };
+$('silence').onclick = () => { S.horn = false; logEvt('operator', 'horn silenced'); drawT2(); };
+$('shelveSel').onclick = () => { const sel = ALM.filter(a => a.sel); if (!sel.length) { alertBox('Select an alarm first.'); return; }
+  shelveAsk(sel); };
+function alertBox(m) { $('asumNote').textContent = m; }
+function shelveAsk(sel) {
+  const row = document.createElement('div'); row.className = 'card'; row.id = 'shBox';
+  row.innerHTML = 'Reason for shelving (required): <input id="shR" size="40"> <button id="shOk">Shelve</button> <button id="shNo">Cancel</button>';
+  const old = $('shBox'); if (old) old.remove(); $('asum').parentNode.insertBefore(row, $('asum'));
+  $('shOk').onclick = () => { const r = $('shR').value.trim(); if (!r) { $('shR').placeholder = 'a reason is required'; return; }
+    sel.forEach(a => { a.shelf = { reason: r, until: S.t + 600 }; a.sel = false; logEvt('operator', a.pt + ' ' + a.cond + ' shelved: ' + r); }); row.remove(); drawT2(); };
+  $('shNo').onclick = () => row.remove();
+}
+
+/* ---------------- trends ---------------- */
+const PENS = [{ k: 'UL', n: 'Bus U (V)', min: 300, max: 440, col: '#7a5a9a' }, { k: 'I', n: 'Current (A)', min: 0, max: 15, col: '#c62828' }, { k: 'TW', n: 'Winding T (°C)', min: 0, max: 200, col: '#e08a00' }, { k: 'VIB', n: 'Vibration (mm/s)', min: 0, max: 10, col: '#2e7d32' }, { k: 'FT', n: 'Flow (m³/h)', min: 0, max: 60, col: '#2f6fa8' }];
+const PEN_ON = { UL: false, I: true, TW: false, VIB: false, FT: true };
+const HMODES = [['raw', 'Raw (0.5 s)', 'Every simulated sample (0.5 s). Not a history class: used as reference.'], ['fast', 'Fast history 5 s', 'Fast history, default 5 s snapshot (Experion PKS, EP03-200-200). Good for transients and trips.'], ['std', 'Standard 1-min snapshot', 'Standard history 1-minute snapshot (default). A short event between two snapshots is lost.'], ['avg', 'Standard 6-min average', 'Average of six 1-minute snapshots. Peaks are diluted.']];
+let HM = 'raw';
+function buildTrendUI() {
+  PENS.forEach(p => { const v = variant(curN); if (p.k === 'I') p.max = Math.ceil(1.6 * v.Inom); });
+  $('pens').innerHTML = PENS.map(p => '<label><input type="checkbox" data-k="' + p.k + '"' + (PEN_ON[p.k] ? ' checked' : '') + '> <span style="color:' + p.col + ';font-weight:700">■</span> ' + p.n + ' [' + p.min + '–' + p.max + ']</label>').join('');
+  $('pens').querySelectorAll('input').forEach(c => c.onchange = () => { PEN_ON[c.dataset.k] = c.checked; drawTrend(); });
+  $('hmodes').innerHTML = HMODES.map(h => '<button data-h="' + h[0] + '" class="' + (h[0] === HM ? 'sel' : '') + '" style="margin:2px 0;width:100%">' + h[1] + '</button>').join('');
+  $('hmodes').querySelectorAll('button').forEach(b => b.onclick = () => { HM = b.dataset.h; buildTrendUI(); drawTrend(); });
+  $('hinfo').textContent = HMODES.find(h => h[0] === HM)[2];
+}
+function sampleHist() { if (S.t - S.lastSample >= 0.5) { S.hist.push({ t: S.t, UL: S.UL, I: S.Ishow, TW: Math.min(S.TWshow, 210), VIB: S.VIB, FT: S.FTshow }); S.lastSample = S.t; if (S.hist.length > 1400) S.hist.shift(); } }
+function seriesFor(k) {
+  const H = S.hist; if (!H.length) return [];
+  if (HM === 'raw') return H.map(h => [h.t, h[k]]);
+  const T = HM === 'fast' ? 5 : 60; const out = []; let last = null;
+  H.forEach(h => { const slot = Math.floor(h.t / T) * T; if (!last || last.slot !== slot) { last = { slot, v: h[k] }; } out.push([h.t, last.v]); });
+  if (HM !== 'avg') return out;
+  // 6-min average of 1-min snapshots (hold within block)
+  const snaps = {}; H.forEach(h => { const m = Math.floor(h.t / 60); if (snaps[m] === undefined) snaps[m] = h[k]; });
+  return H.map(h => { const b = Math.floor(h.t / 360) * 6; let s = 0, n = 0; for (let m = b; m < b + 6; m++) if (snaps[m] !== undefined) { s += snaps[m]; n++; } return [h.t, n ? s / n : h[k]]; });
+}
+function setupCanvas(c) { const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1; if (!c.dataset.h) c.dataset.h = c.getAttribute('height'); const w = Math.max(300, r.width), h = +c.dataset.h; c.width = w * d; c.height = h * d; c.style.height = h + 'px'; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return { g, w, h }; }
+function drawTrend() {
+  const c = $('trend'); if (!c.offsetParent) return; const { g, w, h } = setupCanvas(c);
+  const L = 50, R = 12, T = 10, B = 28, t1 = Math.max(300, S.t), t0 = t1 - 300;
+  g.clearRect(0, 0, w, h); g.strokeStyle = '#dde3e8'; g.lineWidth = 1; g.font = '11px Segoe UI'; g.fillStyle = '#5a6270';
+  for (let i = 0; i <= 4; i++) { const y = T + (h - T - B) * i / 4; g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText((100 - 25 * i) + ' %', 8, y + 4); }
+  for (let s = Math.ceil(t0 / 60) * 60; s <= t1; s += 60) { const x = L + (w - L - R) * (s - t0) / 300; g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); g.fillText(tmm(s), x - 14, h - 10); }
+  const xs = t => L + (w - L - R) * (t - t0) / 300;
+  const on = PENS.filter(p => PEN_ON[p.k]);
+  if (on.length) { const p = on[0], v = variant(curN); const lims = { UL: [360], I: [v.lo, v.hi, v.hh], TW: [120, 140], VIB: [4.5, 7.1], FT: [25] }[p.k];
+    g.setLineDash([5, 4]); g.strokeStyle = p.col; g.globalAlpha = .55; lims.forEach(l => { const y = T + (h - T - B) * (1 - (l - p.min) / (p.max - p.min)); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); }); g.setLineDash([]); g.globalAlpha = 1; }
+  on.forEach(p => { const sr = seriesFor(p.k).filter(q => q[0] >= t0); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath();
+    sr.forEach((q, i) => { const y = T + (h - T - B) * (1 - Math.max(0, Math.min(1, (q[1] - p.min) / (p.max - p.min)))); if (i) g.lineTo(xs(q[0]), y); else g.moveTo(xs(q[0]), y); }); g.stroke(); });
+  if (S.tf !== null && S.tf >= t0) { g.strokeStyle = '#1e2d45'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(xs(S.tStart), T); g.lineTo(xs(S.tStart), h - B); g.stroke(); g.setLineDash([]); g.fillStyle = '#1e2d45'; g.fillText('button', xs(S.tStart) + 3, T + 12); }
+  if (S.cursor !== null) { const x = S.cursor; g.strokeStyle = '#1e2d45'; g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke();
+    const tc = t0 + (x - L) / (w - L - R) * 300; $('cur').innerHTML = '<span>time</span><b>' + tmm(tc) + '</b>' + on.map(p => { const sr = seriesFor(p.k); let best = null; sr.forEach(q => { if (q[0] <= tc) best = q; }); return '<span>' + p.n + '</span><b>' + (best ? fmt(best[1], 2) : '–') + '</b>'; }).join(''); }
+}
+function trendCursor(e) { const r = $('trend').getBoundingClientRect(); S.cursor = e.clientX - r.left; drawTrend(); }
+$('trend').addEventListener('pointermove', trendCursor);
+$('trend').addEventListener('pointerdown', trendCursor);
+$('trend').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { S.cursor = null; drawTrend(); } });
+window.addEventListener('resize', () => drawTrend());
+
+/* ---------------- system status ---------------- */
+function drawT4() {
+  const v = variant(curN), bad = S.fteB;
+  const nodes = [[20, 20, 'Experion system', !bad], [60, 60, 'Server E0001', true], [60, 100, 'Flex Station ' + v.flex, !bad], [100, 140, 'FTE link A', true], [100, 180, 'FTE link B', !bad], [60, 220, 'Controller (ControlEdge PLC)', true], [100, 260, 'I/O module AI-3 (' + v.tag + '_I, _TW, _VIB)', true], [100, 300, 'Modbus meter ' + v.ul + ' (read by server, 5 s)', true]];
+  let s = '<rect x="0" y="0" width="560" height="330" fill="#c8ccd0"/>';
+  nodes.forEach(n => { s += '<circle cx="' + (n[0] + 8) + '" cy="' + (n[1] + 2) + '" r="7" fill="' + (n[3] ? '#2e7d32' : '#c62828') + '"/><text x="' + (n[0] + 22) + '" y="' + (n[1] + 6) + '" fill="#3a3f45"' + (n[3] ? '' : ' font-weight="700"') + '>' + esc(n[2]) + '</text><text x="540" y="' + (n[1] + 6) + '" text-anchor="end" font-weight="700" fill="' + (n[3] ? '#2e7d32' : '#c62828') + '">' + (n[3] ? 'OK' : 'FAIL') + '</text>'; });
+  $('sysSvg').innerHTML = s;
+  $('sysList').innerHTML = bad ? '<div class="card"><span class="tag p1">Low</span> <b>FTE link B failure</b> at station ' + v.flex + '. Paths A–A and A → B (via crossover) still work: process data are not lost.</div>' : '<div class="card">No system alarms.</div>';
+}
+
+/* ---------------- tab 5 ---------------- */
+function startFault(f, graded) { const v = variant(curN); S.fault = f; S.mode = graded ? 'graded' : 'practice'; S.tStart = S.t; S.tf = S.t + 20; S.first = [];
+  $('runTxt').textContent = graded ? 'my fault (N = ' + curN + '), name hidden' : 'practice: ' + FAULTS[f].name;
+  logEvt('operator', graded ? 'scenario started (graded run)' : 'practice scenario started: ' + FAULTS[f].name); }
+$('myFault').onclick = () => { resetSim(); startFault(variant(curN).f, true); $('myInfo').textContent = 'started at ' + tmm(S.t); };
+$('exGo').onclick = () => { resetSim(); startFault(+$('exSel').value, false); };
+function drawT5() { $('first').querySelector('tbody').innerHTML = S.first.slice(0, 10).map((e, i) => '<tr><td>' + (i + 1) + '</td><td class="m">' + tmm(e.t) + '</td><td>' + e.src + '</td><td>' + esc(e.txt) + '</td></tr>').join('') || '<tr><td colspan="4" class="note">Press a start button.</td></tr>'; }
+
+/* ---------------- operator actions ---------------- */
+$('bMode').onclick = () => { S.MD = S.MD === 'AUTO' ? 'MAN' : 'AUTO'; if (S.MD === 'AUTO') S.integ = S.OP - 40; logEvt('operator', variant(curN).fic + ' MODE → ' + S.MD); };
+$('spUp').onclick = () => { S.SP = Math.min(60, S.SP + 2); logEvt('operator', variant(curN).fic + ' SP → ' + fmt(S.SP, 1)); };
+$('spDn').onclick = () => { S.SP = Math.max(0, S.SP - 2); logEvt('operator', variant(curN).fic + ' SP → ' + fmt(S.SP, 1)); };
+$('opUp').onclick = () => { if (S.MD !== 'MAN') return; S.OP = Math.min(100, S.OP + 5); logEvt('operator', variant(curN).fic + ' OP → ' + fmt(S.OP, 0)); };
+$('opDn').onclick = () => { if (S.MD !== 'MAN') return; S.OP = Math.max(0, S.OP - 5); logEvt('operator', variant(curN).fic + ' OP → ' + fmt(S.OP, 0)); };
+
+/* ---------------- individual sheet ---------------- */
+function fillSheet() {
+  const v = variant(curN);
+  $('sheetN').textContent = 'N = ' + curN + ' · ' + vcode();
+  $('q1').innerHTML = 'Your motor <b>' + v.tag + '</b> has Inom = <b>' + v.Inom + ' A</b>. PV High = 1.10·Inom, PV HiHi = 1.25·Inom. Give both limits (2 decimals).';
+  $('q2').innerHTML = 'Alarms per 10-minute window: <b class="m">' + v.c.join(' · ') + '</b>. Give the total, the average per 10 minutes (2 decimals), the number of flood windows (more than 10 alarms) and the class.';
+  $('q3').innerHTML = 'An overload on your motor lasts <b>d = ' + v.d + ' s</b>. Choose the largest fast-history rate that gives at least two samples inside the event (rates 1, 2, 3, 4, 5, 10, 15, 30 s).';
+  $('q4').innerHTML = 'The alarm ' + v.tag + '_VIB PV HI goes through: <b>' + SEQS[v.s].join(' → ') + '</b>. Nothing else happens. What is its final state?';
+  $('q5').innerHTML = 'Your motor runs at Inom = ' + v.Inom + ' A on 400 V. The bus drops by <b>' + v.k + ' %</b>. Assume constant shaft power (cos φ and η unchanged). Give the new current (2 decimals) and say if PV High (' + fmt(v.hi, 2) + ' A) is exceeded.';
+  $('a6a').innerHTML = '<option value="">–</option>' + CATS.map((c, i) => '<option value="' + i + '">' + c + '</option>').join('');
+  $('a6b').innerHTML = '<option value="">–</option>' + CAUSE_ORDER.map(i => '<option value="' + i + '">' + esc(FAULTS[i].cause) + '</option>').join('');
+  $('a6c').innerHTML = '<option value="">–</option>' + ACT_ORDER.map(i => '<option value="' + i + '">' + esc(FAULTS[i].act) + '</option>').join('');
+  $('exSel').innerHTML = FAULTS.map((f, i) => '<option value="' + i + '">' + i + ' · ' + f.name + '</option>').join('');
+  restoreLocal();
+}
+const num = id => { const s = String($(id).value).replace(',', '.').trim(); return s === '' ? NaN : +s; };
+function mark(id, ok) { $(id).textContent = ok ? '✓' : '✗'; $(id).className = 'res ' + (ok ? 'ok' : 'no'); return ok; }
+function checkAll() {
+  const v = variant(curN), r = {};
+  r.T1 = mark('r1', Math.abs(num('a1') - v.hi) <= 0.011 && Math.abs(num('a1b') - v.hh) <= 0.011);
+  r.T2 = mark('r2', num('a2') === v.tot && Math.abs(num('a2b') - v.avg) <= 0.011 && num('a2c') === v.flood && $('a2d').value === v.cls);
+  r.T3 = mark('r3', +$('a3').value === v.rate);
+  r.T4 = mark('r4', $('a4').value === SEQ_ANS[v.s]);
+  r.T5 = mark('r5', Math.abs(num('a5') - v.I2) <= 0.011 && $('a5b').value === (v.i2hi ? 'yes' : 'no'));
+  const F = FAULTS[v.f]; r.T6 = mark('r6', $('a6a').value === String(F.cat) && $('a6b').value === String(v.f) && $('a6c').value === String(v.f));
+  saveLocal(); return r;
+}
+$('chkAll').onclick = checkAll;
+const FIELDS = ['stName', 'stGr', 'a1', 'a1b', 'a2', 'a2b', 'a2c', 'a2d', 'a3', 'a4', 'a5', 'a5b', 'a6a', 'a6b', 'a6c', 'a7'];
+function collect() { const o = { CODE, VERSION, N: curN, date: new Date().toISOString() }; FIELDS.forEach(f => o[f] = $(f).value); return o; }
+function toCSV(rows) { return rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n'); }
+$('csv').onclick = () => { const r = checkAll(), o = collect(), v = variant(curN);
+  const rows = [['CODE', 'VERSION', 'N', 'date', 'variant code'], [CODE, VERSION, curN, o.date, vcode()], ['name', o.stName], ['group', o.stGr],
+    ['task', 'answer', 'unit', 'result'],
+    ['T1 PV High', o.a1, 'A', r.T1 ? 'correct' : 'wrong'], ['T1 PV HiHi', o.a1b, 'A', ''], ['T2 total', o.a2, 'alarms', r.T2 ? 'correct' : 'wrong'], ['T2 average', o.a2b, 'alarms/10 min', ''], ['T2 flood windows', o.a2c, '-', ''], ['T2 class', o.a2d, '-', ''],
+    ['T3 rate', o.a3, 's', r.T3 ? 'correct' : 'wrong'], ['T4 state', o.a4, '-', r.T4 ? 'correct' : 'wrong'], ['T5 current', o.a5, 'A', r.T5 ? 'correct' : 'wrong'], ['T5 PV High', o.a5b, '-', ''],
+    ['T6 category', o.a6a === '' ? '' : CATS[+o.a6a], '-', r.T6 ? 'correct' : 'wrong'], ['T6 cause', o.a6b === '' ? '' : FAULTS[+o.a6b].cause, '-', ''], ['T6 action', o.a6c === '' ? '' : FAULTS[+o.a6c].act, '-', ''], ['T7 text', o.a7, '-', 'teacher']];
+  download('MDoEE_L09_N' + pad(curN, 2) + '.csv', '﻿' + toCSV(rows), 'text/csv'); };
+$('jsonX').onclick = () => download('MDoEE_L09_N' + pad(curN, 2) + '.json', JSON.stringify(collect(), null, 1), 'application/json');
+$('jsonI').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result);
+  if (o.CODE !== CODE || o.VERSION !== VERSION || !validN(o.N)) throw new Error('not an L09 v' + VERSION + ' file');
+  setN(o.N); FIELDS.forEach(k => { if (k in o) $(k).value = o[k]; }); status('saveMsg', 'Imported N = ' + o.N + '.'); } catch (err) { status('saveMsg', 'Import refused: ' + err.message); } }; rd.readAsText(f); };
+$('prt').onclick = () => { document.querySelectorAll('.tab').forEach(t => t.classList.remove('on')); $('t6').classList.add('on'); window.print(); };
+function saveLocal() { try { localStorage.setItem(CODE + '-' + VERSION + '-N' + curN, JSON.stringify(collect())); status('saveMsg', 'Saved in this browser.'); } catch (e) { status('saveMsg', 'Local saving not available: use Export JSON.'); } }
+function restoreLocal() { FIELDS.forEach(f => { $(f).value = ''; }); ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'].forEach(r => { $(r).textContent = ''; });
+  try { const o = JSON.parse(localStorage.getItem(CODE + '-' + VERSION + '-N' + curN) || 'null'); if (o) FIELDS.forEach(f => { if (f in o) $(f).value = o[f]; }); } catch (e) { } }
+FIELDS.forEach(f => $(f).addEventListener('change', saveLocal));
+
+/* ---------------- N, reset, loop ---------------- */
+function resetSim() { const v = variant(curN); Object.assign(S, { t: 0, fault: -1, mode: 'normal', tStart: null, tf: null, MD: 'AUTO', SP: 40, OP: 36.7, integ: -3.3, FT: 40, TW: 40 + 40 * 1.0, VIB: 2, UL: 400, I: v.Inom, Ishow: v.Inom, Ifrozen: null, trip: false, horn: true, hist: [], events: [], first: [], lastSample: -1, lastMeter: -1, ULmeter: 400, FTshow: 40, TWshow: 80, fteB: false, run: true });
+  defineAlarms(); $('runTxt').textContent = 'normal operation'; $('myInfo').textContent = ''; logEvt('server', 'simulation reset'); }
+function setN(n) { curN = n; $('N').value = n; $('vcode').textContent = vcode(); const v = variant(n);
+  $('fpTag').textContent = v.fic; $('sTag').textContent = v.tag; $('inomTxt').textContent = v.Inom + ' A'; document.querySelectorAll('.ptN').forEach(e => e.textContent = 100 + n);
+  resetSim(); buildAnas(); buildTrendUI(); fillSheet(); drawAll(); }
+$('applyN').onclick = () => { const n = validN($('N').value); if (n === null) { $('vcode').textContent = 'N must be an integer ' + N_MIN + '…' + N_MAX; return; } setN(n); };
+$('ex7').onclick = () => setN(N_EXEMPLU);
+$('reset').onclick = () => { resetSim(); drawAll(); };
+document.querySelectorAll('#nav button[data-t]').forEach(b => b.onclick = () => { document.querySelectorAll('#nav button[data-t]').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === b.dataset.t)); drawAll(); });
+function drawAll() { drawT1(); drawT2(); drawTrend(); drawT4(); drawT5(); }
+let playing = true, last = null, acc = 0, drawAcc = 0;
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; $('play').textContent = 'Play'; }
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+function frame(ts) {
+  if (last === null) last = ts; let real = Math.min(0.1, (ts - last) / 1000); last = ts;
+  if (playing) { acc += real * (+$('spd').value); while (acc >= 0.1) { S.t += 0.1; plantStep(0.1); alarmStep(); sampleHist(); acc -= 0.1; } }
+  drawAcc += real; if (drawAcc > 0.2) { drawAcc = 0; drawAll(); }
+  requestAnimationFrame(frame);
+}
+setN(N_EXEMPLU);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
