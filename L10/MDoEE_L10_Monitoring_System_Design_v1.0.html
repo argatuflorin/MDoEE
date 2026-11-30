@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Florin-Ciprian Argatu">
+<meta name="copyright" content="© 2026 Florin-Ciprian Argatu · UPB · FIE · DMAECS · CC BY-NC-ND 4.0">
+<title>MDoEE · L10 · Monitoring System Design – Virtual Laboratory</title>
+<style>
+:root{--bg:#e6e9ec;--panel:#f3f5f7;--ink:#1f2328;--muted:#5a6270;--line:#c3c9d0;--navy:#1e2d45;--blue:#2f6fa8;--teal:#0e7c86;
+ --red:#c62828;--amber:#e08a00;--ok:#2e7d32;--violet:#6c4f9e;--mono:Consolas,"SFMono-Regular",Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+header h1{font:600 18px/1.2 Georgia,serif;margin:0}
+header small{color:#c9d3e0}
+a.back{color:#c9d3e0;text-decoration:none;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar label{font-size:12px;color:#c9d3e0}
+.bar input[type=number]{width:56px;padding:3px;font:600 14px var(--mono)}
+.bar select{padding:3px}
+#vcode{font:600 12px var(--mono);color:#ffd27a}
+nav{display:flex;flex-wrap:wrap;gap:2px;background:#2a3b56;padding:0 10px;align-items:center}
+nav button{background:transparent;color:#c9d3e0;border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 12px;font:600 13px "Segoe UI",system-ui}
+nav button.on{color:#fff;border-bottom-color:#7fb0e0}
+nav button:hover{background:#34496a}
+main{padding:10px}
+.tab{display:none;grid-template-columns:repeat(12,1fr);gap:10px}
+.tab.on{display:grid}
+section{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-width:0}
+section h2{font:600 13px/1.2 "Segoe UI",system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+section h3{font:600 15px/1.3 Georgia,serif;margin:4px 0 6px}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media(max-width:1000px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+button{font:600 13px "Segoe UI",system-ui;padding:6px 10px;border:1px solid #8c939c;border-radius:3px;background:#f7f8f9;cursor:pointer}
+button:hover{background:#fff}
+p{margin:4px 0 8px}ul{margin:4px 0 8px;padding-left:20px}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.src{font-size:11px;color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:3px;padding:8px 10px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:4px 5px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.m{font-family:var(--mono)}
+canvas{width:100%;display:block;background:#fff;border:1px solid var(--line)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 8px}
+.ctl label{font-size:13px}
+.ctl select,.ctl input{font:600 13px var(--mono);padding:3px 5px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:3px;padding:6px 8px}
+.kpi b{display:block;font:700 18px var(--mono)}
+.kpi span{font-size:12px;color:var(--muted)}
+.good{color:var(--ok)}.bad{color:var(--red)}
+.task{background:#fff;border:1px solid var(--line);border-radius:3px;padding:8px 10px;margin-bottom:8px}
+.task h3{font:600 14px "Segoe UI",system-ui;margin:0 0 4px}
+.task input,.task select{font:600 13px var(--mono);padding:3px 5px;margin:2px 4px 2px 0;max-width:100%}
+.task textarea{width:100%;font:13px "Segoe UI",system-ui}
+.res{font-weight:700;margin-left:6px}.res.ok{color:var(--ok)}.res.no{color:var(--red)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.kv b{font-family:var(--mono)}
+.pill{display:inline-block;font:700 11px var(--mono);padding:1px 6px;border-radius:10px;color:#fff;background:var(--teal)}
+.tsc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:700px){
+ header{padding:8px 10px;gap:8px} header h1{font-size:15px} header small{display:none}
+ nav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch} nav button{padding:9px 9px}
+ main{padding:6px} section{padding:8px} .tsc table{min-width:560px} button{padding:8px 10px}
+}
+#licenta-cc-by-nc-nd{text-align:center;font-size:12px;color:var(--muted);padding:10px 10px 16px}
+@media print{header .bar,nav,.noprint{display:none!important}.tab{display:none!important}#t6{display:grid!important}body{background:#fff}section{border:0}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>MDoEE · L10 · Monitoring System Design</h1><small>Virtual laboratory · size the acquisition, tune deadband and alarms, plan the storage of a monitoring system · Conf. dr. ing. Florin-Ciprian Argatu</small></div>
+ <div class="bar">
+  <label for="N">Variant N</label><input id="N" type="number" min="1" max="42" value="7">
+  <button id="applyN">Apply N</button><button id="ex7">Example N = 7</button>
+  <span id="vcode">MDoEE-L10-N07-v1.0</span>
+  <button id="play">Pause</button><button id="reset">Reset</button>
+  <label for="spd">Speed</label><select id="spd"><option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option><option value="300">300×</option></select>
+  <a class="back" href="../index.html">← MDoEE virtual laboratory</a>
+ </div>
+</header>
+<nav id="nav">
+ <button data-t="t1" class="on">1 · Equipment</button>
+ <button data-t="t2">2 · Modbus budget</button>
+ <button data-t="t3">3 · Sampling &amp; deadband</button>
+ <button data-t="t4">4 · Alarm tuning</button>
+ <button data-t="t5">5 · Storage</button>
+ <button data-t="t6">6 · Individual sheet</button>
+ <button data-t="t7">Summary &amp; sources</button>
+</nav>
+<main>
+
+<!-- ================= TAB 1 ================= -->
+<div class="tab on" id="t1">
+<section class="c7"><h2>Your equipment</h2>
+ <h3 id="eqName">–</h3>
+ <p id="eqDesc"></p>
+ <div class="tsc"><table><thead><tr><th>Point</th><th>Unit</th><th>Changes in</th><th>Suggested period</th><th>Main use</th></tr></thead><tbody id="eqPts"></tbody></table></div>
+ <p class="note">Teaching equipment: the points, ranges and dynamics are illustrative, chosen to exercise the design rules of C10. Real designs take them from the equipment documentation.</p>
+</section>
+<section class="c5"><h2>Requirements given to you</h2>
+ <div class="kv" id="req"></div>
+ <h3>What you will design</h3>
+ <ul>
+  <li>tab 2: the Modbus RTU polling budget of the panel;</li>
+  <li>tab 3: the sampling period and the deadband of the main slow point;</li>
+  <li>tab 4: hysteresis and on-delay of the overcurrent alarm on the load current;</li>
+  <li>tab 5: the data volume and the retention;</li>
+  <li>tab 6: your answers, checked, with CSV / JSON export.</li>
+ </ul>
+ <p class="note">The simulated hour in tabs 3 and 4 runs with Play / Pause / Reset; Speed changes how fast simulated time passes.</p>
+</section>
+</div>
+
+<!-- ================= TAB 2 ================= -->
+<div class="tab" id="t2">
+<section class="c7"><h2>Modbus RTU polling budget (FC03, read holding registers)</h2>
+ <div class="ctl">
+  <label>Baud rate <select id="mbBaud"><option>9600</option><option>19200</option><option>38400</option></select></label>
+  <label>Registers per device <input id="mbReg" type="number" min="1" max="125" value="24" style="width:64px"></label>
+  <label>Devices on the line <input id="mbDev" type="number" min="1" max="32" value="3" style="width:56px"></label>
+  <label>Turnaround (ms) <input id="mbTa" type="number" min="0" max="200" value="20" style="width:64px"></label>
+  <label>Polling period (s) <select id="mbPer"><option>0.5</option><option selected>1</option><option>2</option><option>5</option></select></label>
+  <button id="mbMine">Load my variant</button>
+ </div>
+ <canvas id="mbCv" height="230"></canvas>
+ <div class="kpi" id="mbKpi" style="margin-top:8px"></div>
+ <p class="note">One character = 11 bits (start, 8 data, parity, stop). Request 8 bytes; response 5 + 2·R bytes; silent interval t3.5 = 3.5 characters after each frame; the turnaround is the time the device needs to answer (assumed here, read it in the device manual). Retries are not included.</p>
+</section>
+<section class="c5"><h2>How to read the result</h2>
+ <div class="card"><b>Time per device</b><br>t = (8 + 5 + 2R + 7) · 11 / baud + t<sub>turnaround</sub></div>
+ <div class="card"><b>Minimum cycle</b><br>all devices read once: D · t. The polling period must be longer than this, with margin for retries.</div>
+ <div class="card"><b>Bus load</b><br>D · t / period. Above about 70–80 % there is no room for retries or for adding a device (design margin used in this laboratory).</div>
+ <p class="note">Source: Modbus Organization, <i>MODBUS over Serial Line V1.02</i> (RTU framing, t3.5); MDoEE C10, slide 18.</p>
+</section>
+</div>
+
+<!-- ================= TAB 3 ================= -->
+<div class="tab" id="t3">
+<section class="c8"><h2>Main slow point · one simulated hour</h2>
+ <div class="ctl">
+  <label>Sampling period <select id="sPer"><option>1</option><option>2</option><option>5</option><option selected>10</option><option>15</option><option>30</option><option>60</option></select> s</label>
+  <label>Deadband <select id="sDb"><option value="0">0 (send all)</option><option>0.1</option><option>0.2</option><option selected>0.5</option><option>1</option><option>2</option><option>5</option></select> <span id="sUnit"></span></label>
+  <label><input type="checkbox" id="sRef" checked> periodic refresh every 300 s</label>
+ </div>
+ <canvas id="sCv" height="300"></canvas>
+ <p class="note">Grey: the real signal (simulated every 0.5 s). Dots: what the edge device samples. Red: what is sent and stored. Shaded band: a short event of duration d.</p>
+</section>
+<section class="c4"><h2>Result up to the cursor</h2>
+ <div class="kpi" id="sKpi"></div>
+ <div class="card" style="margin-top:8px"><b>Rules from C10</b><ul style="margin:4px 0 0">
+  <li>Period: at least two samples inside the shortest event you must see.</li>
+  <li>Deadband: larger than the noise (peak to peak), smaller than the smallest change you must see.</li>
+  <li>Periodic refresh: silence must never be ambiguous.</li></ul></div>
+</section>
+</div>
+
+<!-- ================= TAB 4 ================= -->
+<div class="tab" id="t4">
+<section class="c8"><h2>Overcurrent alarm · one simulated hour</h2>
+ <div class="ctl">
+  <label>Hysteresis <select id="aHy"><option value="0">0</option><option>0.1</option><option>0.2</option><option>0.3</option><option>0.5</option><option>1</option></select> A</label>
+  <label>On-delay <select id="aOn"><option value="0">0</option><option>2</option><option>5</option><option>10</option><option>15</option><option>30</option></select> s</label>
+  <label>Off-delay <select id="aOff"><option value="0">0</option><option>5</option><option>10</option></select> s</label>
+ </div>
+ <canvas id="aCv" height="320"></canvas>
+ <p class="note">On-delay hides short excursions (switch-on transients). Hysteresis stops chattering when the current sits close to the limit; the chatter test switches the on-delay off to show its effect alone. Clean result with on-delay 0: 6 activations (2 periods close to the limit, 3 switch-on transients, 1 overload).</p>
+ <p class="note">Blue: load current every 1 s. Red line: alarm limit; dashed: return limit (limit − hysteresis). Bars at the bottom: alarm active. The hour contains normal running close to the limit, three switch-on transients (motor start or inrush) and one real overload.</p>
+</section>
+<section class="c4"><h2>Alarm performance up to the cursor</h2>
+ <div class="kpi" id="aKpi"></div>
+ <div class="card" style="margin-top:8px" id="aVerdict"></div>
+</section>
+</div>
+
+<!-- ================= TAB 5 ================= -->
+<div class="tab" id="t5">
+<section class="c7"><h2>Storage plan</h2>
+ <div class="ctl">
+  <label>Values at 1 s <input id="stV" type="number" min="1" max="200" value="10" style="width:64px"></label>
+  <label>Raw kept (days) <input id="stR" type="number" min="1" max="3650" value="30" style="width:72px"></label>
+  <label>1-min aggregates (mean, min, max) kept (days) <input id="stA" type="number" min="1" max="3650" value="365" style="width:72px"></label>
+  <button id="stMine">Load my variant</button>
+ </div>
+ <canvas id="stCv" height="230"></canvas>
+ <div class="kpi" id="stKpi" style="margin-top:8px"></div>
+ <p class="note">Counts are in points (one value with one time stamp). Bytes per point depend on the database and its compression: measure them on your own system.</p>
+</section>
+<section class="c5"><h2>Formulas</h2>
+ <div class="card">raw points per day = V · 86 400</div>
+ <div class="card">raw points kept = V · 86 400 · R<sub>raw</sub></div>
+ <div class="card">aggregated points per day = V · 3 · 1 440 (mean, min, max per minute)</div>
+ <div class="card">aggregated points kept = V · 3 · 1 440 · R<sub>agg</sub></div>
+ <p class="note">Sources: MDoEE C10, slides 30–31; InfluxDB documentation (buckets with retention periods).</p>
+</section>
+</div>
+
+<!-- ================= TAB 6 ================= -->
+<div class="tab" id="t6">
+<section class="c12"><h2>Individual sheet · MDoEE L10</h2>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+  <label>Name <input id="stName" type="text" size="28"></label><label>Group <input id="stGr" type="text" size="8"></label>
+  <span>Variant <b class="m" id="sheetN">N = 7</b></span>
+  <span class="noprint"><button id="chkAll">Check all</button> <button id="csv">Export CSV</button> <button id="jsonX">Export JSON</button>
+   <label class="note">Import JSON <input id="jsonI" type="file" accept=".json"></label> <button id="prt">Print / PDF</button></span>
+ </div>
+ <p class="note" id="saveMsg" role="status"></p>
+</section>
+<section class="c6">
+ <div class="task"><h3>T1 · Modbus polling budget</h3><p id="q1"></p>
+  time per device <input id="a1" size="7"> ms · minimum cycle <input id="a1b" size="7"> ms <span class="res" id="r1"></span></div>
+ <div class="task"><h3>T2 · Sampling period</h3><p id="q2"></p>
+  period <select id="a2"><option value="">–</option><option>1</option><option>2</option><option>5</option><option>10</option><option>15</option><option>30</option><option>60</option></select> s <span class="res" id="r2"></span></div>
+ <div class="task"><h3>T3 · Deadband</h3><p id="q3"></p>
+  deadband <select id="a3"><option value="">–</option><option>0.1</option><option>0.2</option><option>0.5</option><option>1</option><option>2</option><option>5</option></select> · messages in the hour <input id="a3b" size="5"> <span class="res" id="r3"></span></div>
+ <div class="task"><h3>T4 · Alarm tuning</h3><p id="q4"></p>
+  hysteresis <select id="a4"><option value="">–</option><option>0.1</option><option>0.2</option><option>0.3</option><option>0.5</option><option>1</option></select> A · on-delay <select id="a4b"><option value="">–</option><option>2</option><option>5</option><option>10</option><option>15</option><option>30</option></select> s <span class="res" id="r4"></span></div>
+</section>
+<section class="c6">
+ <div class="task"><h3>T5 · Data volume</h3><p id="q5"></p>
+  raw points per day <input id="a5" size="10"> · raw points kept <input id="a5b" size="12"> · aggregated points kept <input id="a5c" size="12"> <span class="res" id="r5"></span></div>
+ <div class="task"><h3>T6 · Stale detection</h3><p id="q6"></p>
+  stale limit <input id="a6" size="5"> s <span class="res" id="r6"></span></div>
+ <div class="task"><h3>T7 · Justify your design (written, graded by the teacher)</h3>
+  <p>In 6–10 lines: which point would you send by exception and which cyclically, which quality flags you store, and one test that proves your design works (C10, sections D and H).</p>
+  <textarea id="a7" rows="6"></textarea></div>
+ <p class="note">Evidence: screenshots C1 (tab 2 with your variant), C2 (tab 3 with your period and deadband, cursor at the end of the hour), C3 (tab 4 with your alarm settings, cursor at the end of the hour).</p>
+</section>
+</div>
+
+<!-- ================= TAB 7 ================= -->
+<div class="tab" id="t7">
+<section class="c6"><h2>Summary</h2>
+ <ul>
+  <li>Requirements carry numbers: latency, retention, detection time.</li>
+  <li>Modbus RTU: 11 bits per character; request 8 B, response 5 + 2R B, t3.5 after each frame, plus turnaround.</li>
+  <li>Period: at least two samples inside the shortest event to be seen.</li>
+  <li>Deadband: above the noise, below the smallest relevant change; add a periodic refresh.</li>
+  <li>Alarm: hysteresis above the noise near the limit; on-delay longer than a normal switch-on transient, shorter than the required latency.</li>
+  <li>Storage: count points per day; keep raw for a short time, mean/min/max for long.</li>
+  <li>Stale: no update for 3 sampling periods.</li>
+ </ul>
+ <h3>Variant rules (tab 6)</h3>
+ <div class="kv">
+  <span>Equipment</span><b>e = N mod 6</b>
+  <span>Modbus</span><b>baud = 9600 if N even, 19200 if N odd; R = 10 + 2·(N mod 8); D = 2 + (N mod 5); turnaround 20 ms</b>
+  <span>Event duration</span><b>d = 8 + 4·(N mod 6) s → largest period ≤ d/2 from 1, 2, 5, 10, 15, 30, 60 s</b>
+  <span>Noise (slow point)</span><b>a = 0.15 + 0.1·(N mod 4) (peak to peak) → smallest deadband option &gt; a</b>
+  <span>Alarm</span><b>noise near the limit h = 0.12 + 0.06·(N mod 3) A; switch-on transient t<sub>s</sub> = 3 + (N mod 4) s → smallest hysteresis option &gt; h, smallest on-delay option &gt; t<sub>s</sub></b>
+  <span>Storage</span><b>V = 8 + 2·(N mod 5); R<sub>raw</sub> = 14 + 7·(N mod 3) days; R<sub>agg</sub> = 365 days</b>
+  <span>Stale</span><b>second slow point, period P = 10 + 5·(N mod 3) s → 3·P</b>
+ </div>
+</section>
+<section class="c6"><h2>Sources</h2>
+ <table class="src" style="font-size:12px"><tbody>
+  <tr><td>[S1]</td><td>Modbus Organization, <i>MODBUS over Serial Line Specification and Implementation Guide</i> V1.02 (RTU framing, character time, t3.5).</td></tr>
+  <tr><td>[S2]</td><td>Node-RED documentation, core <i>filter</i> node (report by exception, deadband).</td></tr>
+  <tr><td>[S3]</td><td>Grafana documentation, “Alert rule evaluation” (pending period, keep firing for).</td></tr>
+  <tr><td>[S4]</td><td>InfluxData, InfluxDB v2 documentation (line protocol, schema design, buckets and retention).</td></tr>
+  <tr><td>[S5]</td><td>HiveMQ, <i>MQTT Essentials</i>, Parts 7 and 9 (persistent sessions, last will).</td></tr>
+  <tr><td>[S6]</td><td>MDoEE C10 <i>Monitoring Software Design</i> (2026), C09 and L09 (alarm design, deviation on-delay).</td></tr>
+ </tbody></table>
+ <p class="note">All signals, equipment and limits are generated for teaching; they are not plant data. The same variant N always produces the same signals.</p>
+ <p class="note">AI disclosure: drafted with the help of Claude (Anthropic) and checked by the author.</p>
+</section>
+</div>
+</main>
+<div id="licenta-cc-by-nc-nd">© 2026 Florin-Ciprian Argatu · UPB · FIE · DMAECS · Licență CC BY-NC-ND 4.0 · MDoEE L10 v1.0 · 2026–2027</div>
+
+<script>
+'use strict';
+const VERSION = '1.0', CODE = 'MDoEE-L10', N_MIN = 1, N_MAX = 42, N_EXEMPLU = 7;
+const $ = id => document.getElementById(id);
+const pad = (n, w) => String(n).padStart(w, '0');
+const fmt = (v, d) => (v === null || v === undefined || isNaN(v)) ? '–' : Number(v).toFixed(d);
+const nf = v => Math.round(v).toLocaleString('en-US');
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function status(id, msg) { $(id).textContent = msg; }
+function download(name, content, type) { const b = new Blob([content], { type }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function validN(v) { v = Math.round(+v); if (!(v >= N_MIN && v <= N_MAX)) return null; return v; }
+let curN = N_EXEMPLU;
+
+/* ---------------- equipment and variant ---------------- */
+const EQ = [
+ { name: 'Pump motor feeder, 400 V', desc: 'A centrifugal pump driven by an induction motor, fed from a motor control centre.', slow: ['winding temperature', '°C', 72], pts: [['U L1–L3', 'V', 'seconds', '1 s', 'supply quality'], ['I L1–L3', 'A', 'seconds', '1 s', 'load, overload'], ['P, PF', 'kW, –', 'seconds', '1 s', 'energy, efficiency'], ['winding temperature', '°C', 'minutes', '10–15 s', 'thermal state'], ['vibration RMS', 'mm/s', 'minutes – days', '10 s', 'bearing condition'], ['run / trip status', '–', 'event', 'on change', 'operation']] },
+ { name: 'Distribution transformer, 20/0.4 kV', desc: 'An oil-immersed distribution transformer supplying a low-voltage switchboard.', slow: ['top-oil temperature', '°C', 58], pts: [['U L1–L3 (LV)', 'V', 'seconds', '1 s', 'supply quality'], ['I L1–L3 (LV)', 'A', 'seconds', '1 s', 'loading'], ['P, Q', 'kW, kvar', 'seconds', '1 s', 'loading, energy'], ['top-oil temperature', '°C', 'tens of minutes', '30–60 s', 'thermal ageing'], ['THD U', '%', '10 min', '10 min', 'power quality'], ['Buchholz / protection', '–', 'event', 'on change', 'protection']] },
+ { name: 'Ventilation fan motor', desc: 'An axial fan for building ventilation, driven by a variable-speed drive.', slow: ['bearing temperature', '°C', 45], pts: [['I motor', 'A', 'seconds', '1 s', 'load'], ['speed / frequency', 'Hz', 'seconds', '1 s', 'operation'], ['P', 'kW', 'seconds', '1 s', 'energy'], ['bearing temperature', '°C', 'minutes', '10–15 s', 'bearing condition'], ['vibration RMS', 'mm/s', 'minutes – days', '10 s', 'balance, bearings'], ['drive fault code', '–', 'event', 'on change', 'diagnosis']] },
+ { name: 'Air compressor motor', desc: 'A screw air compressor with its induction motor and an air receiver.', slow: ['discharge temperature', '°C', 85], pts: [['I L1–L3', 'A', 'seconds', '1 s', 'load / unload cycles'], ['P', 'kW', 'seconds', '1 s', 'energy per m³'], ['receiver pressure', 'bar', 'seconds', '1 s', 'process'], ['discharge temperature', '°C', 'minutes', '10–15 s', 'cooling'], ['run hours, starts', 'h, –', 'counter', '15 min', 'maintenance'], ['load / unload status', '–', 'event', 'on change', 'operation']] },
+ { name: 'UPS, 10 kVA', desc: 'An online UPS supplying the servers of a laboratory.', slow: ['battery temperature', '°C', 28], pts: [['U input / output', 'V', 'seconds', '1 s', 'supply, inverter'], ['I output', 'A', 'seconds', '1 s', 'load'], ['battery voltage', 'V', 'seconds – minutes', '5 s', 'battery state'], ['battery temperature', '°C', 'tens of minutes', '30–60 s', 'battery ageing'], ['load %', '%', 'seconds', '1 s', 'capacity'], ['on battery / bypass', '–', 'event', 'on change', 'operation']] },
+ { name: 'PV inverter, 10 kW', desc: 'A grid-connected photovoltaic inverter on a building roof.', slow: ['heatsink temperature', '°C', 48], pts: [['U DC, I DC', 'V, A', 'seconds', '1 s', 'array'], ['U AC, I AC', 'V, A', 'seconds', '1 s', 'grid'], ['P AC', 'kW', 'seconds', '1 s', 'production'], ['heatsink temperature', '°C', 'minutes', '10–15 s', 'derating'], ['energy today', 'kWh', 'counter', '15 min', 'yield'], ['grid fault / status', '–', 'event', 'on change', 'operation']] }
+];
+const PERIODS = [1, 2, 5, 10, 15, 30, 60], DBS = [0.1, 0.2, 0.5, 1, 2, 5], HYS = [0.1, 0.2, 0.3, 0.5, 1], OND = [2, 5, 10, 15, 30];
+function mbTime(baud, R, ta) { const tc = 11 / baud * 1000; return (8 + 5 + 2 * R + 7) * tc + ta; }
+function variant(N) {
+  const e = N % 6, baud = N % 2 === 0 ? 9600 : 19200, R = 10 + 2 * (N % 8), D = 2 + (N % 5), ta = 20;
+  const tdev = mbTime(baud, R, ta), cyc = D * tdev;
+  const d = 8 + 4 * (N % 6); let per = 1; PERIODS.forEach(p => { if (p <= d / 2) per = p; });
+  const a = +(0.15 + 0.1 * (N % 4)).toFixed(2); const db = DBS.find(x => x > a);
+  const h = +(0.12 + 0.06 * (N % 3)).toFixed(2), ts = 3 + (N % 4); const hys = HYS.find(x => x > h), ond = OND.find(x => x > ts);
+  const V = 8 + 2 * (N % 5), Rr = 14 + 7 * (N % 3), Ra = 365;
+  const P = 10 + 5 * (N % 3);
+  const Inom = 8 + (N % 7);
+  return { N, e, eq: EQ[e], baud, R, D, ta, tdev, cyc, d, per, a, db, h, ts, hys, ond, V, Rr, Ra, rawDay: V * 86400, rawKept: V * 86400 * Rr, aggKept: V * 3 * 1440 * Ra, P, stale: 3 * P, Inom, lim: +(1.1 * Inom).toFixed(2), lat: ts + 5 + 5 };
+}
+function vcode() { return CODE + '-N' + pad(curN, 2) + '-v' + VERSION; }
+
+/* ---------------- deterministic signals ---------------- */
+function rng(seed) { let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+const HOUR = 3600;
+let SIG = null;
+function buildSignals(v) {
+  // slow point: 0.5 s resolution, noise uniform with peak to peak a
+  const r = rng(1000 + v.N), base = v.eq.slow[2], n = HOUR * 2 + 1, slow = new Float64Array(n);
+  const evStart = 1500 + 37 * (v.N % 9);
+  for (let i = 0; i < n; i++) { const t = i / 2; let x = base + 6 * (1 - Math.exp(-t / 1400)) - (t > 2600 ? 3 * (1 - Math.exp(-(t - 2600) / 500)) : 0);
+    if (t >= evStart && t < evStart + v.d) x += 4; x += (r() - 0.5) * v.a; slow[i] = x; }
+  // current: 1 s resolution, near the limit with noise h, starts with transient ts, one real overload of 90 s
+  const r2 = rng(5000 + v.N), cur = new Float64Array(HOUR + 1); const starts = [600, 1800, 3000], ovl = 2200, near = v.lim - v.h * 0.45;
+  for (let t = 0; t <= HOUR; t++) { let x = (t > 900 && t < 1500) || (t > 3150) ? near : v.Inom * 0.85; x += (r2() - 0.5) * v.h;
+    starts.forEach(s => { if (t >= s && t < s + v.ts) x = 1.6 * v.Inom * (1 - 0.15 * (t - s) / v.ts); });
+    if (t >= ovl && t < ovl + 90) x = v.lim + 0.8; cur[t] = x; }
+  SIG = { slow, cur, evStart, starts, ovl };
+}
+function sampleSlow(per, db, refresh, tEnd) {
+  const out = [], samp = []; let last = null, lastT = -1e9, inEv = 0;
+  for (let t = 0; t <= Math.min(tEnd, HOUR); t += per) { const x = SIG.slow[Math.round(t * 2)]; samp.push([t, x]);
+    if (t >= SIG.evStart && t < SIG.evStart + variant(curN).d) inEv++;
+    if (last === null || Math.abs(x - last) >= db || (refresh && t - lastT >= 300)) { out.push([t, x]); last = x; lastT = t; } }
+  return { out, samp, inEv };
+}
+function runAlarm(hy, on, off, tEnd) {
+  const v = variant(curN); let state = 0, tAbove = 0, tBelow = 0, acts = 0, fired = []; const segs = []; let segStart = null, detOvl = null, startAlarms = 0;
+  for (let t = 0; t <= Math.min(tEnd, HOUR); t++) { const x = SIG.cur[t];
+    if (state === 0) { if (x > v.lim) { tAbove++; if (tAbove >= Math.max(1, on)) { state = 1; acts++; segStart = t; tBelow = 0; if (t >= SIG.ovl && t < SIG.ovl + 90 && detOvl === null) detOvl = t - SIG.ovl; if (SIG.starts.some(s => t >= s && t < s + v.ts + 1)) startAlarms++; } } else tAbove = 0; }
+    else { if (x < v.lim - hy) { tBelow++; if (tBelow > off) { state = 0; tAbove = 0; segs.push([segStart, t]); segStart = null; } } else tBelow = 0; }
+  }
+  if (segStart !== null) segs.push([segStart, Math.min(tEnd, HOUR)]);
+  return { acts, segs, detOvl, startAlarms };
+}
+
+/* ---------------- drawing helpers ---------------- */
+function prep(cv) { const r = window.devicePixelRatio || 1, w = cv.clientWidth || 600; if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height'); const h = +cv.dataset.h; cv.width = w * r; cv.height = h * r; cv.style.height = h + 'px'; const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); return { c, w, h }; }
+function axes(c, w, h, x0, y0, x1, y1, ymin, ymax, ylab, xlab, ystep) {
+  c.strokeStyle = '#c3c9d0'; c.fillStyle = '#5a6270'; c.font = '11px Segoe UI, Arial'; c.lineWidth = 1;
+  for (let y = Math.ceil(ymin / ystep) * ystep; y <= ymax + 1e-9; y += ystep) { const py = y1 - (y - ymin) / (ymax - ymin) * (y1 - y0); c.beginPath(); c.moveTo(x0, py); c.lineTo(x1, py); c.stroke(); c.fillText(fmt(y, ystep < 1 ? 1 : 0), 4, py + 4); }
+  for (let m = 0; m <= 60; m += 10) { const px = x0 + m / 60 * (x1 - x0); c.fillText(m + '', px - 4, y1 + 14); }
+  c.fillText(ylab, x0, y0 - 6); c.fillText(xlab, x1 - 60, y1 + 26);
+}
+let tCur = 0, playing = true;
+
+/* ---------------- tab 2 ---------------- */
+function drawMB() {
+  const baud = +$('mbBaud').value, R = Math.max(1, Math.min(125, Math.round(+$('mbReg').value || 1))), D = Math.max(1, Math.round(+$('mbDev').value || 1)), ta = Math.max(0, +$('mbTa').value || 0), per = +$('mbPer').value * 1000;
+  const tc = 11 / baud * 1000, parts = [['request 8 B', 8 * tc, '#2f6fa8'], ['t3.5', 3.5 * tc, '#9aa5b1'], ['turnaround', ta, '#e08a00'], ['response ' + (5 + 2 * R) + ' B', (5 + 2 * R) * tc, '#0e7c86'], ['t3.5', 3.5 * tc, '#9aa5b1']];
+  const tdev = parts.reduce((a, p) => a + p[1], 0), cyc = D * tdev, load = cyc / per * 100;
+  const { c, w, h } = prep($('mbCv')); c.clearRect(0, 0, w, h);
+  const x0 = 50, x1 = w - 20, scale = (x1 - x0) / Math.max(per, cyc * 1.05);
+  c.font = '12px Segoe UI, Arial'; c.fillStyle = '#1f2328'; c.fillText('one polling period = ' + per + ' ms', x0, 18);
+  c.strokeStyle = '#1e2d45'; c.strokeRect(x0, 30, per * scale, 40);
+  let x = x0; for (let k = 0; k < D; k++) { parts.forEach(p => { c.fillStyle = p[2]; c.fillRect(x, 32, Math.max(0.5, p[1] * scale), 36); x += p[1] * scale; }); c.fillStyle = '#fff'; c.fillRect(x - 0.5, 32, 1, 36); }
+  c.fillStyle = '#1f2328'; c.fillText('device 1', x0, 88);
+  // detail of one device
+  c.fillText('one device (detail)', x0, 120); let xx = x0; const sc2 = (x1 - x0) / tdev;
+  parts.forEach(p => { c.fillStyle = p[2]; c.fillRect(xx, 128, p[1] * sc2, 34); c.fillStyle = '#fff'; c.font = '11px Segoe UI, Arial'; if (p[1] * sc2 > 60) c.fillText(p[0], xx + 4, 142); c.fillText(fmt(p[1], 1) + ' ms', xx + 4, 156); xx += p[1] * sc2; });
+  c.fillStyle = '#1f2328'; c.font = '12px Segoe UI, Arial'; c.fillText('total per device ' + fmt(tdev, 1) + ' ms', x0, 185);
+  c.fillText(load > 100 ? 'the devices do NOT fit in the period' : 'idle time left in the period: ' + fmt(per - cyc, 0) + ' ms', x0, 205);
+  $('mbKpi').innerHTML = '<div><b>' + fmt(tc, 3) + ' ms</b><span>one character</span></div><div><b>' + fmt(tdev, 1) + ' ms</b><span>time per device</span></div><div><b>' + fmt(cyc, 0) + ' ms</b><span>minimum cycle (' + D + ' devices)</span></div><div><b class="' + (load <= 75 ? 'good' : 'bad') + '">' + fmt(load, 0) + ' %</b><span>bus load at ' + per / 1000 + ' s</span></div><div><b>' + Math.floor(per * 0.75 / tdev) + '</b><span>devices that fit with 25 % margin</span></div>';
+}
+['mbBaud', 'mbReg', 'mbDev', 'mbTa', 'mbPer'].forEach(id => $(id).addEventListener('input', drawMB));
+$('mbMine').onclick = () => { const v = variant(curN); $('mbBaud').value = v.baud; $('mbReg').value = v.R; $('mbDev').value = v.D; $('mbTa').value = v.ta; drawMB(); };
+
+/* ---------------- tab 3 ---------------- */
+function drawSlow() {
+  const v = variant(curN), per = +$('sPer').value, db = +$('sDb').value, ref = $('sRef').checked;
+  const { c, w, h } = prep($('sCv')); c.clearRect(0, 0, w, h);
+  const base = v.eq.slow[2], ymin = Math.floor(base - 2), ymax = Math.ceil(base + 12), x0 = 40, x1 = w - 12, y0 = 22, y1 = h - 30;
+  const X = t => x0 + t / HOUR * (x1 - x0), Y = y => y1 - (y - ymin) / (ymax - ymin) * (y1 - y0);
+  axes(c, w, h, x0, y0, x1, y1, ymin, ymax, v.eq.slow[0] + ' (' + v.eq.slow[1] + ')', 'time (min)', 2);
+  c.fillStyle = 'rgba(224,138,0,.18)'; c.fillRect(X(SIG.evStart), y0, Math.max(2, X(SIG.evStart + v.d) - X(SIG.evStart)), y1 - y0);
+  c.strokeStyle = '#9aa5b1'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i <= Math.min(tCur, HOUR) * 2; i += 2) { const px = X(i / 2), py = Y(SIG.slow[i]); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+  const r = sampleSlow(per, db, ref, tCur);
+  if (per >= 5) { c.fillStyle = '#1e2d45'; r.samp.forEach(p => { c.beginPath(); c.arc(X(p[0]), Y(p[1]), 1.6, 0, 7); c.fill(); }); }
+  c.strokeStyle = '#c62828'; c.lineWidth = 2; c.beginPath(); r.out.forEach((p, i) => { const px = X(p[0]), py = Y(p[1]); if (i) { c.lineTo(px, Y(r.out[i - 1][1])); c.lineTo(px, py); } else c.moveTo(px, py); }); if (r.out.length) c.lineTo(X(Math.min(tCur, HOUR)), Y(r.out[r.out.length - 1][1])); c.stroke();
+  c.strokeStyle = '#1e2d45'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(X(Math.min(tCur, HOUR)), y0); c.lineTo(X(Math.min(tCur, HOUR)), y1); c.stroke(); c.setLineDash([]);
+  $('sUnit').textContent = v.eq.slow[1];
+  const evOk = r.inEv >= 2, evDone = tCur >= SIG.evStart + v.d;
+  $('sKpi').innerHTML = '<div><b>' + r.samp.length + '</b><span>samples read</span></div><div><b>' + r.out.length + '</b><span>messages sent</span></div><div><b>' + (r.samp.length ? fmt(100 * (1 - r.out.length / r.samp.length), 0) : '–') + ' %</b><span>traffic saved</span></div><div><b class="' + (evDone ? (evOk ? 'good' : 'bad') : '') + '">' + (evDone ? r.inEv : '…') + '</b><span>samples inside the event (d = ' + v.d + ' s)</span></div><div><b>' + fmt(v.a, 2) + '</b><span>noise p-p (' + v.eq.slow[1] + ')</span></div>';
+}
+['sPer', 'sDb', 'sRef'].forEach(id => $(id).addEventListener('change', drawSlow));
+
+/* ---------------- tab 4 ---------------- */
+function drawAlarm() {
+  const v = variant(curN), hy = +$('aHy').value, on = +$('aOn').value, off = +$('aOff').value;
+  const { c, w, h } = prep($('aCv')); c.clearRect(0, 0, w, h);
+  const ymin = 0, ymax = Math.ceil(1.7 * v.Inom), x0 = 40, x1 = w - 12, y0 = 22, y1 = h - 64;
+  const X = t => x0 + t / HOUR * (x1 - x0), Y = y => y1 - (y - ymin) / (ymax - ymin) * (y1 - y0);
+  axes(c, w, h, x0, y0, x1, y1, ymin, ymax, 'load current (A)', 'time (min)', 2);
+  c.strokeStyle = '#2f6fa8'; c.lineWidth = 1; c.beginPath(); for (let t = 0; t <= Math.min(tCur, HOUR); t++) { const px = X(t), py = Y(SIG.cur[t]); t ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+  c.strokeStyle = '#c62828'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0, Y(v.lim)); c.lineTo(x1, Y(v.lim)); c.stroke();
+  if (hy > 0) { c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x0, Y(v.lim - hy)); c.lineTo(x1, Y(v.lim - hy)); c.stroke(); c.setLineDash([]); }
+  c.fillStyle = '#c62828'; c.font = '11px Segoe UI, Arial'; c.fillText('limit ' + fmt(v.lim, 2) + ' A', x1 - 90, Y(v.lim) - 4);
+  const r = runAlarm(hy, on, off, tCur);
+  c.fillStyle = '#c62828'; r.segs.forEach(s => c.fillRect(X(s[0]), h - 16, Math.max(2, X(s[1]) - X(s[0])), 12)); c.fillStyle = '#5a6270'; c.fillText('alarm active (bars below)', x0, h - 20);
+  c.strokeStyle = '#1e2d45'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(X(Math.min(tCur, HOUR)), y0); c.lineTo(X(Math.min(tCur, HOUR)), y1); c.stroke(); c.setLineDash([]);
+  const ch = runAlarm(hy, 0, off, HOUR).acts;
+  const ovlDone = tCur >= SIG.ovl + 90, okLat = r.detOvl !== null && r.detOvl <= v.lat;
+  $('aKpi').innerHTML = '<div><b>' + r.acts + '</b><span>alarm activations</span></div><div><b class="' + (r.startAlarms ? 'bad' : 'good') + '">' + r.startAlarms + '</b><span>alarms caused by switch-on transients</span></div><div><b class="' + (ovlDone ? (okLat ? 'good' : 'bad') : '') + '">' + (r.detOvl === null ? (ovlDone ? 'missed' : '…') : r.detOvl + ' s') + '</b><span>real overload detected after (target ≤ ' + v.lat + ' s)</span></div><div><b class="' + (ch <= 6 ? 'good' : 'bad') + '">' + ch + '</b><span>chatter test: activations in the hour with on-delay 0 and your hysteresis (clean = 6)</span></div>';
+  const end = tCur >= HOUR; const good = end && r.acts === 1 && r.startAlarms === 0 && okLat;
+  $('aVerdict').innerHTML = end ? (good ? '<b class="good">Requirement met:</b> exactly one alarm, for the real overload, within ' + v.lat + ' s.' : '<b class="bad">Requirement not met:</b> the hour should give exactly one alarm (the real overload, within ' + v.lat + ' s), none for switch-on transients and no chattering.') : 'Let the hour run to the end (or set Speed higher) to judge the settings.';
+}
+['aHy', 'aOn', 'aOff'].forEach(id => $(id).addEventListener('change', drawAlarm));
+
+/* ---------------- tab 5 ---------------- */
+function drawSt() {
+  const V = Math.max(1, Math.round(+$('stV').value || 1)), Rr = Math.max(1, +$('stR').value || 1), Ra = Math.max(1, +$('stA').value || 1);
+  const rd = V * 86400, rk = rd * Rr, ad = V * 3 * 1440, ak = ad * Ra;
+  const { c, w, h } = prep($('stCv')); c.clearRect(0, 0, w, h);
+  const vals = [['raw per day', rd, '#2f6fa8'], ['raw kept', rk, '#1e2d45'], ['aggregated per day', ad, '#0e7c86'], ['aggregated kept', ak, '#e08a00']];
+  const lmax = Math.log10(Math.max(...vals.map(x => x[1])) * 1.5), x0 = 150, x1 = w - 80; c.font = '12px Segoe UI, Arial';
+  vals.forEach((p, i) => { const y = 20 + i * 50, len = Math.log10(p[1]) / lmax * (x1 - x0); c.fillStyle = '#1f2328'; c.fillText(p[0], 6, y + 20); c.fillStyle = p[2]; c.fillRect(x0, y, len, 30); c.fillStyle = '#1f2328'; c.fillText(nf(p[1]), x0 + len + 6, y + 20); });
+  c.fillStyle = '#5a6270'; c.fillText('log scale', x1 - 20, h - 8);
+  $('stKpi').innerHTML = '<div><b>' + nf(rd) + '</b><span>raw points per day</span></div><div><b>' + nf(rk) + '</b><span>raw points kept</span></div><div><b>' + nf(ak) + '</b><span>aggregated points kept</span></div><div><b>' + fmt(rd / ad, 0) + ' ×</b><span>reduction per day</span></div>';
+}
+['stV', 'stR', 'stA'].forEach(id => $(id).addEventListener('input', drawSt));
+$('stMine').onclick = () => { const v = variant(curN); $('stV').value = v.V; $('stR').value = v.Rr; $('stA').value = v.Ra; drawSt(); };
+
+/* ---------------- tab 1 ---------------- */
+function fillEq() {
+  const v = variant(curN), e = v.eq;
+  $('eqName').textContent = e.name + ' · variant e = ' + v.e; $('eqDesc').textContent = e.desc;
+  $('eqPts').innerHTML = e.pts.map(p => '<tr>' + p.map((x, i) => '<td' + (i === 3 ? ' class="m"' : '') + '>' + esc(x) + '</td>').join('') + '</tr>').join('');
+  $('req').innerHTML = [['Panel line', 'Modbus RTU, ' + v.D + ' devices, ' + v.R + ' registers each, ' + v.baud + ' baud'], ['Main slow point', e.slow[0] + ' (' + e.slow[1] + '), noise ' + fmt(v.a, 2) + ' p-p'], ['Shortest event to see', 'd = ' + v.d + ' s'], ['Load current', 'Inom = ' + v.Inom + ' A, alarm limit 1.1·Inom = ' + fmt(v.lim, 2) + ' A'], ['Switch-on transient', 't_s = ' + v.ts + ' s (motor start or inrush; no alarm allowed)'], ['Alarm latency', '≤ ' + v.lat + ' s after the overload starts'], ['Values at 1 s', 'V = ' + v.V], ['Retention', 'raw ' + v.Rr + ' days, 1-min aggregates ' + v.Ra + ' days'], ['Second slow point', 'read every P = ' + v.P + ' s (for the stale rule)']]
+    .map(r => '<span>' + r[0] + '</span><b>' + esc(r[1]) + '</b>').join('');
+}
+
+/* ---------------- individual sheet ---------------- */
+function fillSheet() {
+  const v = variant(curN);
+  $('sheetN').textContent = 'N = ' + curN + ' · ' + vcode();
+  $('q1').innerHTML = 'Your panel line: <b>' + v.D + '</b> devices, <b>' + v.R + '</b> registers each, <b>' + v.baud + '</b> baud, 11 bits per character, turnaround 20 ms. Give the time per device (1 decimal) and the minimum cycle for all devices (0 decimals).';
+  $('q2').innerHTML = 'The shortest event on <b>' + esc(v.eq.slow[0]) + '</b> lasts <b>d = ' + v.d + ' s</b>. Choose the largest sampling period that gives at least two samples inside it.';
+  $('q3').innerHTML = 'The noise of this point is <b>' + fmt(v.a, 2) + ' ' + esc(v.eq.slow[1]) + '</b> peak to peak. Choose the smallest deadband option larger than the noise. Then set it in tab 3 together with your period from T2 and the periodic refresh, run the hour to the end and give the number of messages sent.';
+  $('q4').innerHTML = 'Near the limit the current noise is <b>' + fmt(v.h, 2) + ' A</b> peak to peak; a switch-on transient (motor start or inrush) keeps the current above the limit for <b>' + v.ts + ' s</b>. Choose the smallest hysteresis larger than the noise and the smallest on-delay longer than the transient. Check in tab 4 that the hour gives exactly one alarm, within ' + v.lat + ' s.';
+  $('q5').innerHTML = '<b>' + v.V + '</b> values are stored every 1 s. Raw data are kept <b>' + v.Rr + '</b> days; 1-minute mean, min and max are kept <b>' + v.Ra + '</b> days. Give the three numbers of points.';
+  $('q6').innerHTML = 'A second slow point of the panel is read every <b>P = ' + v.P + ' s</b>. With the rule of C10, after how many seconds without an update is it marked stale?';
+  restoreLocal();
+}
+const num = id => { const s = String($(id).value).replace(/[\s,]/g, m => m === ',' ? '.' : '').trim(); return s === '' ? NaN : +s; };
+const numI = id => { const s = String($(id).value).replace(/[\s.,]/g, '').trim(); return s === '' ? NaN : +s; };
+function mark(id, ok) { $(id).textContent = ok ? '✓' : '✗'; $(id).className = 'res ' + (ok ? 'ok' : 'no'); return ok; }
+function slowMsgs(v) { return sampleSlow(v.per, v.db, true, HOUR).out.length; }
+function checkAll() {
+  const v = variant(curN), r = {};
+  r.T1 = mark('r1', Math.abs(num('a1') - v.tdev) <= 0.11 && Math.abs(num('a1b') - v.cyc) <= Math.max(1, v.cyc * 0.005));
+  r.T2 = mark('r2', +$('a2').value === v.per);
+  r.T3 = mark('r3', +$('a3').value === v.db && numI('a3b') === slowMsgs(v));
+  r.T4 = mark('r4', +$('a4').value === v.hys && +$('a4b').value === v.ond);
+  r.T5 = mark('r5', numI('a5') === v.rawDay && numI('a5b') === v.rawKept && numI('a5c') === v.aggKept);
+  r.T6 = mark('r6', num('a6') === v.stale);
+  saveLocal(); return r;
+}
+$('chkAll').onclick = checkAll;
+const FIELDS = ['stName', 'stGr', 'a1', 'a1b', 'a2', 'a3', 'a3b', 'a4', 'a4b', 'a5', 'a5b', 'a5c', 'a6', 'a7'];
+function collect() { const o = { CODE, VERSION, N: curN, date: new Date().toISOString() }; FIELDS.forEach(f => o[f] = $(f).value); return o; }
+function toCSV(rows) { return rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n'); }
+$('csv').onclick = () => { const r = checkAll(), o = collect();
+  const rows = [['CODE', 'VERSION', 'N', 'date', 'variant code'], [CODE, VERSION, curN, o.date, vcode()], ['name', o.stName], ['group', o.stGr],
+    ['task', 'answer', 'unit', 'result'],
+    ['T1 time per device', o.a1, 'ms', r.T1 ? 'correct' : 'wrong'], ['T1 minimum cycle', o.a1b, 'ms', ''], ['T2 period', o.a2, 's', r.T2 ? 'correct' : 'wrong'],
+    ['T3 deadband', o.a3, variant(curN).eq.slow[1], r.T3 ? 'correct' : 'wrong'], ['T3 messages', o.a3b, '-', ''], ['T4 hysteresis', o.a4, 'A', r.T4 ? 'correct' : 'wrong'], ['T4 on-delay', o.a4b, 's', ''],
+    ['T5 raw per day', o.a5, 'points', r.T5 ? 'correct' : 'wrong'], ['T5 raw kept', o.a5b, 'points', ''], ['T5 aggregated kept', o.a5c, 'points', ''], ['T6 stale limit', o.a6, 's', r.T6 ? 'correct' : 'wrong'], ['T7 text', o.a7, '-', 'teacher']];
+  download('MDoEE_L10_N' + pad(curN, 2) + '.csv', '﻿' + toCSV(rows), 'text/csv'); };
+$('jsonX').onclick = () => download('MDoEE_L10_N' + pad(curN, 2) + '.json', JSON.stringify(collect(), null, 1), 'application/json');
+$('jsonI').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result);
+  if (o.CODE !== CODE || o.VERSION !== VERSION || !validN(o.N)) throw new Error('not an L10 v' + VERSION + ' file');
+  setN(o.N); FIELDS.forEach(k => { if (k in o) $(k).value = o[k]; }); status('saveMsg', 'Imported N = ' + o.N + '.'); } catch (err) { status('saveMsg', 'Import refused: ' + err.message); } }; rd.readAsText(f); };
+$('prt').onclick = () => { document.querySelectorAll('.tab').forEach(t => t.classList.remove('on')); $('t6').classList.add('on'); document.querySelectorAll('#nav button[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === 't6')); window.print(); };
+function saveLocal() { try { localStorage.setItem(CODE + '-' + VERSION + '-N' + curN, JSON.stringify(collect())); status('saveMsg', 'Saved in this browser.'); } catch (e) { status('saveMsg', 'Local saving not available: use Export JSON.'); } }
+function restoreLocal() { FIELDS.forEach(f => { $(f).value = ''; }); ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'].forEach(r => { $(r).textContent = ''; });
+  try { const o = JSON.parse(localStorage.getItem(CODE + '-' + VERSION + '-N' + curN) || 'null'); if (o) FIELDS.forEach(f => { if (f in o) $(f).value = o[f]; }); } catch (e) { } }
+FIELDS.forEach(f => $(f).addEventListener('change', saveLocal));
+
+/* ---------------- N, play, loop ---------------- */
+function drawAll() { drawSlow(); drawAlarm(); }
+function setN(n) { curN = n; $('N').value = n; $('vcode').textContent = vcode(); const v = variant(n); buildSignals(v); tCur = 0; fillEq(); fillSheet(); drawMB(); drawSt(); drawAll(); }
+$('applyN').onclick = () => { const n = validN($('N').value); if (n === null) { $('vcode').textContent = 'N must be an integer ' + N_MIN + '…' + N_MAX; return; } setN(n); };
+$('ex7').onclick = () => setN(N_EXEMPLU);
+$('reset').onclick = () => { tCur = 0; drawAll(); };
+document.querySelectorAll('#nav button[data-t]').forEach(b => b.onclick = () => { document.querySelectorAll('#nav button[data-t]').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === b.dataset.t)); drawMB(); drawSt(); drawAll(); });
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; $('play').textContent = 'Play'; }
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+window.addEventListener('resize', () => { drawMB(); drawSt(); drawAll(); });
+let last = null, dAcc = 0;
+function frame(ts) { if (last === null) last = ts; const real = Math.min(0.1, (ts - last) / 1000); last = ts;
+  if (playing && tCur < HOUR) { tCur = Math.min(HOUR, tCur + real * (+$('spd').value)); dAcc += real; if (dAcc > 0.15 || tCur >= HOUR) { dAcc = 0; drawAll(); } }
+  requestAnimationFrame(frame); }
+setN(N_EXEMPLU);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
